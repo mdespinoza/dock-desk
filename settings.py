@@ -1,7 +1,7 @@
 """The things you are most likely to change. Start here."""
 
 # How the suggested reply should sound: "friendly", "formal" or "pirate"
-REPLY_STYLE = "friendly"
+REPLY_STYLE = "pirate"
 
 # Which model each company's API should use. Model names change often.
 # These were checked on December 30, 2026.
