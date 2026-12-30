@@ -52,8 +52,14 @@ function count({ tokens_in = 0, tokens_out = 0 }) {
   showUse();
 }
 
+function cost() {
+  const [priceIn, priceOut] = company().price;
+  if ($("model").value.trim() !== company().model) return "cost unknown";
+  return `about $${((used.in * priceIn + used.out * priceOut) / 1e6).toFixed(4)}`;
+}
+
 function showUse() {
-  $("usage").textContent = `${used.in} tokens in, ${used.out} tokens out`;
+  $("usage").textContent = `${used.in} tokens in, ${used.out} tokens out, ${cost()}`;
 }
 
 function begin(words) {
