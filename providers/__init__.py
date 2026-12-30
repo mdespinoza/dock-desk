@@ -7,10 +7,12 @@ To add another company, add a file with those two functions and list it below.
 """
 from . import claude
 from . import openai
+from . import gemini
 
 PROVIDERS = {
     "claude": claude,
     "openai": openai,
+    "gemini": gemini,
 }
 
 
