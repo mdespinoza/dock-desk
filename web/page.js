@@ -1,0 +1,298 @@
+// What the page does when you press things. All AI work happens in the Python files.
+const $ = id => document.getElementById(id);
+const make = (tag, text = "", kind = "") => Object.assign(document.createElement(tag), { textContent: text, className: kind });
+const wrap = (kind, ...parts) => { const box = make("div", "", kind); box.append(...parts); return box; };
+const pause = ms => new Promise(done => setTimeout(done, ms));
+const capital = text => text[0].toUpperCase() + text.slice(1);
+const plain = name => capital(name.replaceAll("_", " "));
+let providers = [], picked = null, mails = [], open = null, used = { in: 0, out: 0 };
+
+async function ask(path, data) {
+  let reply;
+  try {
+    reply = await fetch(path, data && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  } catch { throw new Error("The app is not running. Start it again in the terminal."); }
+  const result = await reply.json();
+  if (!reply.ok) throw new Error(result.error);
+  return result;
+}
+
+// ---------- Which company does the work ----------
+
+const company = () => picked;
+const choice = mail => ({ email: mail.name, provider: company().id, key: $("key").value.trim(), model: $("model").value.trim() });
+
+function pickCompany(provider) {
+  picked = provider;
+  const practice = provider.id === "practice";
+  [...$("companies").children].forEach((b, i) => b.setAttribute("aria-checked", providers[i] === provider));
+  $("keys").hidden = practice;
+  $("key").value = "";
+  $("key").placeholder = provider.has_key ? "Key found here" : "Paste your API key";
+  $("model").value = provider.model;
+  $("about").textContent = practice
+    ? "No key needed. Answers were written ahead of time, not by an AI."
+    : "Your key goes only to this company. It is not saved.";
+}
+
+function setBusy(value) {
+  document.querySelectorAll("header button, header input, #all, .actions button").forEach(b => b.disabled = value);
+}
+
+// ---------- The line at the bottom ----------
+
+function say(words, kind = "") {
+  $("status").textContent = words;
+  $("dot").className = kind;
+}
+
+function count({ tokens_in = 0, tokens_out = 0 }) {
+  used.in += tokens_in;
+  used.out += tokens_out;
+  showUse();
+}
+
+function showUse() {
+  $("usage").textContent = `${used.in} tokens in, ${used.out} tokens out`;
+}
+
+function begin(words) {
+  setBusy(true);
+  used = { in: 0, out: 0 };
+  showUse();
+  say(words, "busy");
+}
+
+// ---------- Behind the scenes: what goes to the AI and what comes back ----------
+
+const COLORS = { ai: "var(--blue)", program: "var(--green)", person: "var(--amber)" };
+
+function note(mail, who, title, content) {
+  const code = make("pre"), entry = wrap("", make("h3", title), code);
+  entry.style.setProperty("--who", COLORS[who]);
+  if (typeof content === "string") code.textContent = content;
+  else Object.entries(content).forEach(([label, value]) => code.append(make("b", label), `: ${JSON.stringify(value)}\n`));
+  mail.log.append(entry);
+  if (mail === open) $("console").scrollTop = $("console").scrollHeight;
+}
+
+// ---------- The inbox and the open email ----------
+
+function readMail([name, text]) {
+  const [top, ...rest] = text.split("\n\n");
+  const line = label => (top.split("\n").find(l => l.startsWith(label + ": ")) || "").slice(label.length + 2);
+  const from = line("From");
+  const mail = { name, from, who: from.split(" <")[0] || name, subject: line("Subject") || "(no subject)", body: from ? rest.join("\n\n") : text,
+                 button: make("button"), view: make("div"), log: make("div") };
+  mail.view.append(make("p", "Solve step by step shows the AI and the program working together. Sort gives one quick answer.", "empty"));
+  return mail;
+}
+
+function drawRow(mail) {
+  mail.button.replaceChildren(make("strong", mail.who), make("span", mail.answer ? capital(mail.answer.category) : "", "topic"), make("span", mail.subject, "subject"));
+  if (mail.answer?.urgent) mail.button.append(make("span", "Urgent", "pill"));
+}
+
+function openMail(mail) {
+  open = mail;
+  mails.forEach(m => m.button.setAttribute("aria-current", m === mail));
+  $("subject").textContent = mail.subject;
+  $("from").textContent = mail.from || mail.name;
+  // Emails break lines early. Join them again so the text fills the space.
+  $("text").textContent = mail.body.replace(/([^\n]{45,})\n(?=[^\n])/g, "$1 ");
+  $("result").replaceChildren(mail.view);
+  mail.log.id = "log";
+  $("log").replaceWith(mail.log);
+}
+
+function clear(mail, ...parts) {
+  mail.view.replaceChildren(...parts);
+  mail.log.replaceChildren();
+}
+
+function table(pairs) {
+  const list = make("dl");
+  for (const [label, value] of pairs) {
+    const cell = make("dd");
+    cell.append(value);
+    list.append(make("dt", label), cell);
+  }
+  return list;
+}
+
+function draft(mail, text) {
+  const copy = make("button", "Copy");
+  copy.onclick = () => navigator.clipboard.writeText(text).then(() => copy.textContent = "Copied");
+  return wrap("draft", wrap("", make("span", `Draft reply to ${mail.who}. Nothing is sent.`), copy), make("p", text));
+}
+
+// ---------- Job 1: sort an email. One question, one answer. ----------
+
+async function sortMail(mail) {
+  clear(mail, make("p", "Sorting…", "empty"));
+  note(mail, "program", "Program sends", "The instructions, the email and the answer shape");
+  try {
+    const result = await ask("/api/sort", choice(mail));
+    count(result);
+    const a = mail.answer = result.answer;
+    note(mail, "ai", company().id === "practice" ? "Practice answer comes back" : "AI answers", a);
+    mail.view.replaceChildren(
+      table([["Topic", capital(a.category)], ["Order", a.order_number || "None given"], ["Urgent today", a.urgent ? make("span", "Yes", "pill") : "No"], ["Summary", a.summary]]),
+      draft(mail, a.suggested_reply));
+    drawRow(mail);
+    return true;
+  } catch (error) {
+    mail.view.replaceChildren(make("p", error.message, "error"));
+    return false;
+  }
+}
+
+async function sortMany(chosen) {
+  begin(chosen.length > 1 ? "Sorting the inbox" : "Sorting one email");
+  let done = 0;
+  for (const mail of chosen) if (await sortMail(mail)) done++;
+  say(`Sorted ${done} of ${chosen.length}`, done === chosen.length ? "done" : "bad");
+  setBusy(false);
+}
+
+// ---------- Job 2: solve an email step by step. The program runs the tools. ----------
+
+function addStep(list, call) {
+  const item = make("li"), title = make("h3", plain(call.tool)), words = Object.values(call.details).join(", ");
+  if (words && call.tool !== "book_delivery") title.append(make("code", words));
+  const answer = make("p", "Working…");
+  item.append(make("i"), title, answer);
+  list.append(item);
+  item.scrollIntoView({ block: "nearest" });
+  return { ...call, item, answer };
+}
+
+function finishStep({ item, answer }, words, kind) {
+  item.className = kind;
+  item.querySelector(".approve")?.remove();
+  answer.hidden = false;
+  answer.textContent = words;
+}
+
+function askPerson({ item, answer, details }) {
+  return new Promise(decide => {
+    const yes = make("button", "Yes, book it", "go"), no = make("button", "No");
+    const choose = value => { yes.disabled = no.disabled = true; decide(value); };
+    yes.onclick = () => choose(true);
+    no.onclick = () => choose(false);
+    item.className = "ask";
+    answer.hidden = true;
+    item.append(wrap("approve", make("strong", "The program stopped. This step needs your yes."), table(Object.entries(details).map(([k, v]) => [plain(k), String(v)])), yes, no));
+    item.scrollIntoView({ block: "nearest" });
+    yes.focus({ preventScroll: true });
+  });
+}
+
+async function solve(mail) {
+  begin("Reading the email");
+  const list = make("ol"), practice = company().id === "practice", ai = practice ? "Practice script" : "AI";
+  clear(mail, list);
+  note(mail, "program", "Program sends", "The instructions, the email and the list of tools");
+  try {
+    const { job } = await ask("/api/job/start", choice(mail));
+    let steps = [], state = "working";
+    while (state !== "done") {
+      let approved = null;
+      if (state === "approval") {
+        say("Waiting for a person", "wait");
+        approved = await askPerson(steps[0]);
+        say("Working", "busy");
+      }
+      const step = await ask("/api/job/next", { job, approved });
+      count(step);
+      state = step.state;
+      if (step.who === "ai") {
+        for (const call of step.calls) note(mail, "ai", `${ai} asks for a tool`, { tool: call.tool, ...call.details });
+        steps = step.calls.map(call => addStep(list, call));
+        if (steps.length) say(plain(steps[0].tool), "busy");
+        if (step.reply) {
+          note(mail, "ai", `${ai} is finished`, "No more tools. It writes the reply.");
+          mail.view.append(draft(mail, step.reply));
+          mail.view.lastChild.scrollIntoView({ block: "nearest" });
+        }
+      } else {
+        finishStep(steps.shift(), step.result, approved === false ? "no" : "done");
+        if (step.who === "person") note(mail, "person", "Person decides", approved ? "Yes" : "No");
+        note(mail, "program", "Program sends back", step.result);
+      }
+      if (practice && state === "working") await pause(650);  // Slow enough to follow in class
+    }
+    say("Reply is ready", "done");
+  } catch (error) {
+    list.querySelectorAll("li:not(.done):not(.no)").forEach(item => { item.className = "no"; item.querySelector(".approve")?.remove(); });
+    mail.view.append(make("p", error.message, "error"));
+    say("Stopped. A person should look at this one.", "bad");
+  }
+  setBusy(false);
+}
+
+// ---------- The three requests, side by side ----------
+
+const LONGEST = 74;  // Cut longer text, so that the shape is easy to see
+function layOut(value, gap = "") {
+  if (typeof value === "string" && value.length > LONGEST) return JSON.stringify(value.slice(0, LONGEST).trim() + "…");
+  const short = JSON.stringify(value);
+  if (typeof value !== "object" || short.length < 56) return short;
+  if (Array.isArray(value) && value.every(v => typeof v === "string")) return "[" + value.map(v => JSON.stringify(v)).join(", ") + "]";
+  const inner = gap + "  ", list = Array.isArray(value);
+  const lines = list ? value.map(v => inner + layOut(v, inner)) : Object.entries(value).map(([k, v]) => `${inner}"${k}": ${layOut(v, inner)}`);
+  return `${list ? "[" : "{"}\n${lines.join(",\n")}\n${gap}${list ? "]" : "}"}`;
+}
+
+let requests = [];
+function drawRequests(kind) {
+  $("tabSort").setAttribute("aria-pressed", kind === "sort");
+  $("tabSteps").setAttribute("aria-pressed", kind === "steps");
+  $("three").replaceChildren(...requests.map(item => {
+    const [url, headers, body] = item[kind], text = make("pre");
+    text.append(`POST ${url}\n\n`);
+    for (const [label, value] of Object.entries(headers)) text.append(label === "Content-Type" ? label : make("b", label), `: ${value}\n`);
+    text.append("\n{\n");
+    Object.entries(body).forEach(([label, value], i, all) => text.append("  ", make("b", `"${label}"`), `: ${layOut(value, "  ")}${i < all.length - 1 ? "," : ""}\n`));
+    text.append("}");
+    return wrap("", make("h3", item.name), text);
+  }));
+}
+
+async function showRequests() {
+  requests = (await ask("/api/preview", { email: open.name })).companies;
+  drawRequests("sort");
+  $("dialog").showModal();
+}
+
+// ---------- Start ----------
+
+async function start() {
+  const data = await ask("/api/setup");
+  providers = data.providers;
+  for (const provider of providers) {
+    const button = make("button", provider.name.split(" ")[0]);
+    button.setAttribute("role", "radio");
+    button.onclick = () => pickCompany(provider);
+    $("companies").append(button);
+  }
+  pickCompany(providers[0]);
+  mails = Object.entries(data.emails).map(readMail);
+  for (const mail of mails) {
+    drawRow(mail);
+    mail.log.append(make("p", "Each message between the program and the AI shows up here."));
+    mail.button.onclick = () => openMail(mail);
+    $("list").append(mail.button);
+  }
+  openMail(mails[0]);
+  showUse();
+  say(`${mails.length} emails in the inbox`);
+  $("all").onclick = () => sortMany(mails);
+  $("sort").onclick = () => sortMany([open]);
+  $("solve").onclick = () => solve(open);
+  $("show").onclick = () => showRequests().catch(error => say(error.message, "bad"));
+  $("tabSort").onclick = () => drawRequests("sort");
+  $("tabSteps").onclick = () => drawRequests("steps");
+  $("close").onclick = () => $("dialog").close();
+}
+start().catch(error => say(error.message, "bad"));

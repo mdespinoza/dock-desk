@@ -24,6 +24,15 @@ from providers import PROVIDERS, NeedsAPerson
 
 HERE = Path(__file__).parent
 PORT = 8000
+
+# The only files the page may load, and what kind of file each one is
+WEB_FILES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/page.js": ("page.js", "text/javascript; charset=utf-8"),
+    "/fonts/geist.woff2": ("fonts/geist.woff2", "font/woff2"),
+    "/fonts/geist-mono.woff2": ("fonts/geist-mono.woff2", "font/woff2"),
+}
 JOBS = {}  # The step-by-step jobs that are not finished yet
 
 
@@ -139,7 +148,7 @@ def explain(error):
 # ---------- The web page ----------
 
 def setup():
-    choices = [{"id": "practice", "name": "Practice mode (no key)", "model": "", "has_key": True}]
+    choices = [{"id": "practice", "name": "Practice (no key)", "model": "", "has_key": True}]
     for provider_id, provider in PROVIDERS.items():
         choices.append({
             "id": provider_id,
@@ -169,8 +178,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.from_this_computer():
             return
-        if self.path == "/":
-            self.reply(200, (HERE / "web" / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if self.path in WEB_FILES:
+            name, kind = WEB_FILES[self.path]
+            self.reply(200, (HERE / "web" / name).read_bytes(), kind)
         elif self.path == "/api/setup":
             self.reply_json(200, setup())
         else:
