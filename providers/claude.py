@@ -2,15 +2,20 @@
 
 NAME = "Claude (Anthropic)"
 KEY_NAME = "ANTHROPIC_API_KEY"
+URL = "https://api.anthropic.com/v1/messages"
 
 
-def build_request(key, model, instructions, message, shape, max_tokens):
-    url = "https://api.anthropic.com/v1/messages"
-    headers = {
+def headers(key):
+    return {
         "x-api-key": key,
         "anthropic-version": "2026-10-21",
         "Content-Type": "application/json",
     }
+
+
+# ---------- One question, one answer ----------
+
+def build_request(key, model, instructions, message, shape, max_tokens):
     body = {
         "model": model,
         "max_tokens": max_tokens,
@@ -18,7 +23,7 @@ def build_request(key, model, instructions, message, shape, max_tokens):
         "messages": [{"role": "user", "content": message}],
         "output_config": {"format": {"type": "json_schema", "schema": shape}},
     }
-    return url, headers, body
+    return URL, headers(key), body
 
 
 def read_reply(reply):
@@ -26,3 +31,38 @@ def read_reply(reply):
     text = "".join(part["text"] for part in reply["content"] if part["type"] == "text")
     problem = None if reply["stop_reason"] == "end_turn" else reply["stop_reason"]
     return text, problem, reply["usage"]["input_tokens"], reply["usage"]["output_tokens"]
+
+
+# ---------- Several steps ----------
+
+def start(message):
+    return [{"role": "user", "content": message}]
+
+
+def build_step(key, model, instructions, conversation, tools, max_tokens):
+    body = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "system": instructions,
+        "messages": conversation,
+        "tools": [
+            {"name": t["name"], "description": t["description"], "strict": True, "input_schema": t["shape"]}
+            for t in tools
+        ],
+    }
+    return URL, headers(key), body
+
+
+def read_step(reply):
+    """Returns what to add to the conversation, the tools it asked for, and the same four things as read_reply."""
+    calls = [(part["id"], part["name"], part["input"]) for part in reply["content"] if part["type"] == "tool_use"]
+    text, problem, tokens_in, tokens_out = read_reply(reply)
+    if problem == "tool_use":
+        problem = None  # It stopped to ask for a tool. That is normal here.
+    return [{"role": "assistant", "content": reply["content"]}], calls, text, problem, tokens_in, tokens_out
+
+
+def give_results(results):
+    return [{"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": call_id, "content": result} for call_id, name, result in results
+    ]}]

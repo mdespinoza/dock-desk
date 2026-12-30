@@ -6,134 +6,315 @@
 <title>Dock Desk</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { --ink:#16283a; --soft:#566878; --line:#d5dde4; --paper:#f4f6f8; --main:#0f5c7a; --warn:#b3401f; }
+  :root { --ink:#1b2733; --soft:#5a6875; --line:#dbe1e7; --paper:#eef1f4; --navy:#14293d; --main:#0b6477; --pale:#e6f1f3; --warn:#a93a18; --amber:#fdf3dc; --amber-line:#d9a441; --ok:#256b45; }
   * { box-sizing:border-box; }
-  body { margin:0; font:17px/1.5 system-ui, sans-serif; color:var(--ink); background:var(--paper); }
-  header { background:var(--ink); color:#fff; padding:18px 28px; }
-  h1 { margin:0; font-size:26px; } header p { margin:2px 0 0; color:#c9d6e0; }
-  main { max-width:1280px; margin:0 auto; padding:22px 28px 60px; }
-  .bar { display:flex; flex-wrap:wrap; gap:14px; align-items:end; background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; }
-  label { display:grid; gap:4px; font-size:15px; color:var(--soft); }
-  select, input { font:inherit; color:var(--ink); padding:8px 10px; border:1px solid #9aa9b5; border-radius:6px; background:#fff; min-width:230px; }
-  button { font:inherit; padding:9px 16px; border-radius:6px; border:1px solid var(--main); background:#fff; color:var(--main); cursor:pointer; }
-  button.go { background:var(--main); color:#fff; font-weight:600; } button:disabled { opacity:.5; cursor:default; }
+  html, body { height:100%; }
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; color:var(--ink); background:var(--paper); display:grid; grid-template-rows:auto auto 1fr; }
+  h1, h2, h3, p, ol { margin:0; }
   [hidden] { display:none !important; }
-  #note { margin:10px 2px 18px; color:var(--soft); }
-  .mail { background:#fff; border:1px solid var(--line); border-radius:8px; margin-bottom:12px; display:grid; grid-template-columns:1fr 1fr; }
-  .mail > div { padding:16px; min-width:0; } .mail > div + div { border-left:1px solid var(--line); }
-  .mail pre { margin:0; white-space:pre-wrap; font:inherit; }
-  .file { font-size:14px; color:var(--soft); margin-bottom:6px; }
-  .actions { display:flex; gap:8px; margin-top:12px; }
-  .tag { display:inline-block; padding:2px 10px; border-radius:5px; background:#e3edf2; margin-right:6px; font-weight:600; }
+
+  header { background:var(--navy); color:#fff; padding:12px 24px; display:flex; align-items:center; gap:12px; }
+  header svg { width:32px; height:32px; flex:none; }
+  h1 { font-size:21px; font-weight:650; } header p { color:#b9c8d5; font-size:15px; margin-left:auto; }
+
+  .bar { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:flex; flex-wrap:wrap; gap:14px; align-items:end; }
+  label { display:grid; gap:3px; font-size:14px; color:var(--soft); }
+  select, input { font:inherit; color:var(--ink); height:38px; padding:0 10px; border:1px solid #a7b3be; border-radius:4px; background:#fff; width:220px; }
+  #note { font-size:15px; color:var(--soft); flex:1 1 260px; align-self:center; }
+  button { font:inherit; height:38px; padding:0 16px; border-radius:4px; border:1px solid #a7b3be; background:#fff; color:var(--ink); cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--main); color:var(--main); }
+  button.go { background:var(--main); border-color:var(--main); color:#fff; font-weight:600; } button.go:hover:not(:disabled) { background:#084e5d; color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  :focus-visible { outline:3px solid #58a9ba; outline-offset:1px; }
+
+  .desk { display:grid; grid-template-columns:330px minmax(0,1fr) minmax(0,1.25fr); min-height:0; }
+  .desk > * { overflow:auto; min-height:0; }
+  #list { background:#fff; border-right:1px solid var(--line); }
+  #list button { display:block; width:100%; height:auto; text-align:left; border:0; border-bottom:1px solid var(--line); border-left:4px solid transparent; border-radius:0; padding:12px 16px; color:var(--ink); }
+  #list button[aria-current=true] { background:var(--pale); border-left-color:var(--main); }
+  #list strong { display:block; font-weight:600; } #list .subject { display:block; color:var(--soft); font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tag { display:inline-block; font-size:14px; font-weight:600; padding:1px 8px; border-radius:3px; background:#e4e9ee; margin:5px 6px 0 0; }
   .tag.urgent { background:var(--warn); color:#fff; }
-  .error { color:var(--warn); font-weight:600; } .reply { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; white-space:pre-wrap; }
-  dialog { width:min(1400px, 96vw); max-height:92vh; border:0; border-radius:10px; padding:22px; color:var(--ink); }
-  dialog::backdrop { background:#0009; }
-  #close { float:right; } dialog h2 { margin:0; } .three { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:14px 0; }
-  .three h3 { margin:0 0 6px; } .three pre { background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:12px; margin:0; font:13px/1.5 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
-  @media (max-width:850px) { .mail, .three { grid-template-columns:1fr; } .mail > div + div { border-left:0; border-top:1px solid var(--line); } }
+  #mail, #work { padding:22px 24px; }
+  #mail { background:#fff; border-right:1px solid var(--line); }
+  h2 { font-size:21px; line-height:1.3; } .from { color:var(--soft); font-size:15px; padding:4px 0 14px; border-bottom:1px solid var(--line); margin-bottom:16px; }
+  #text { white-space:pre-wrap; font-size:17px; } .file { color:var(--soft); font-size:14px; margin-top:22px; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+
+  .card { background:#fff; border:1px solid var(--line); border-radius:6px; padding:16px 18px; }
+  .card h3, .reply h3 { font-size:14px; color:var(--soft); font-weight:600; margin-bottom:3px; }
+  .facts { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:14px; }
+  .facts div div { font-weight:600; } .urgent-text { color:var(--warn); }
+  .reply { border-top:1px solid var(--line); margin-top:14px; padding-top:14px; white-space:pre-wrap; font-size:17px; }
+  .empty { color:var(--soft); } .error { color:var(--warn); font-weight:600; }
+
+  #steps { list-style:none; padding:0; }
+  #steps li { position:relative; padding:0 0 16px 46px; }
+  #steps li::before { content:attr(data-n); position:absolute; left:0; top:0; width:30px; height:30px; border-radius:50%; background:var(--who,var(--main)); color:#fff; font-size:15px; font-weight:600; display:grid; place-items:center; z-index:1; }
+  #steps li:not(:last-child)::after { content:""; position:absolute; left:14px; top:30px; bottom:0; width:2px; background:var(--line); }
+  #steps .program { --who:#4b5b69; } #steps .person { --who:#8a5a00; } #steps .final { --who:var(--ok); }
+  #steps .label { font-weight:600; padding-top:3px; } #steps code { display:block; margin-top:4px; font:14px/1.5 ui-monospace, Menlo, monospace; color:#34434f; overflow-wrap:anywhere; }
+  .approve { background:var(--amber); border:1px solid var(--amber-line); border-radius:6px; padding:14px 16px; }
+  .approve p { margin:2px 0 12px; } .approve button { margin-right:8px; }
+
+  dialog { width:min(1440px,96vw); height:92vh; border:0; border-radius:8px; padding:20px 24px; color:var(--ink); }
+  dialog::backdrop { background:#0a1520b0; } #close { float:right; }
+  .tabs { display:flex; gap:8px; margin:14px 0; } .tabs button[aria-pressed=true] { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .three { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .three h3 { font-size:17px; margin-bottom:6px; } .three pre { background:#f6f8fa; border:1px solid var(--line); border-radius:4px; padding:12px; margin:0; font:13px/1.5 ui-monospace, Menlo, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+
+  @media (max-width:1000px) {
+    body { height:auto; display:block; } .desk, .three { grid-template-columns:minmax(0,1fr); }
+    #list { max-height:260px; border-bottom:1px solid var(--line); } header p { display:none; }
+  }
 </style>
 </head>
 <body>
-<header><h1>Dock Desk</h1><p>A practice app. Every email here is made up.</p></header>
-<main>
-  <div class="bar">
-    <label>Who sorts the inbox? <select id="provider"></select></label>
-    <label id="keyBox" hidden>API key <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
-    <label id="modelBox" hidden>Model <input id="model" spellcheck="false"></label>
-    <button class="go" id="all">Sort the whole inbox</button>
-  </div>
+<header>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="5" fill="#0b6477"/><path d="M6 12l10-5 10 5v10l-10 5-10-5z M6 12l10 5 10-5 M16 17v10" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+  <h1>Dock Desk</h1>
+  <p>For training. Every email and order is made up.</p>
+</header>
+<div class="bar" id="bar">
+  <label>AI company <select id="provider"></select></label>
+  <label id="keyBox" hidden>API key <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+  <label id="modelBox" hidden>Model <input id="model" spellcheck="false"></label>
+  <button id="all">Sort the whole inbox</button>
   <p id="note" role="status"></p>
-  <div id="inbox"></div>
-</main>
+</div>
+<div class="desk">
+  <nav id="list" aria-label="Inbox"></nav>
+  <section id="mail"><h2 id="subject"></h2><p class="from" id="from"></p><div id="text"></div><p class="file" id="file"></p></section>
+  <section id="work">
+    <div class="actions">
+      <button class="go" id="sort">Sort this email</button>
+      <button class="go" id="solve">Solve it step by step</button>
+      <button id="show">Show the request</button>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </section>
+</div>
 <dialog id="dialog">
   <button id="close">Close</button>
   <h2>One job, three ways to ask</h2>
-  <div>The instructions, the email and the answer shape are the same. Only the labels and the places change.</div>
+  <p>The words and the answer shape are the same. Only the labels and the places change.</p>
+  <div class="tabs"><button id="tabSort">Sort this email</button><button id="tabSteps">Solve it step by step</button></div>
   <div class="three" id="three"></div>
 </dialog>
 <script>
 const $ = id => document.getElementById(id);
 const make = (tag, text = "", kind = "") => Object.assign(document.createElement(tag), { textContent: text, className: kind });
-let providers = [], used = { in: 0, out: 0 }, results = {};
+let providers = [], mails = [], open = null, used = { in: 0, out: 0 };
 
 async function ask(path, data) {
-  const reply = await fetch(path, data && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  let reply;
+  try {
+    reply = await fetch(path, data && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  } catch { throw new Error("The app is not running. Start it again in the terminal."); }
   const result = await reply.json();
   if (!reply.ok) throw new Error(result.error);
   return result;
 }
 
-function pickProvider() {
-  const p = providers.find(p => p.id === $("provider").value);
-  const practice = p.id === "practice";
+// ---------- The bar at the top ----------
+
+const company = () => providers.find(p => p.id === $("provider").value);
+const choice = mail => ({ email: mail.name, provider: company().id, key: $("key").value.trim(), model: $("model").value.trim() });
+
+function pickCompany() {
+  const practice = company().id === "practice";
   $("keyBox").hidden = $("modelBox").hidden = practice;
   $("key").value = "";
-  $("key").placeholder = p.has_key ? "Found one on this computer" : "Paste your key";
-  $("model").value = p.model;
+  $("key").placeholder = company().has_key ? "Found one on this computer" : "Paste your key";
+  $("model").value = company().model;
   $("note").textContent = practice
-    ? "Practice mode shows answers that a person wrote ahead of time. No AI is used."
-    : "Your key goes only to the company you picked. This page does not save it. Use made-up data only.";
+    ? "Practice mode uses answers written ahead of time. No AI is involved."
+    : "Your key goes only to the company you picked. This app does not save it.";
 }
 
-function showAnswer(box, { answer, tokens_in, tokens_out }) {
-  const tags = make("div");
-  if (answer.urgent) tags.append(make("span", "Urgent", "tag urgent"));
-  tags.append(make("span", answer.category, "tag"), make("span", answer.order_number || "no order number", "tag"));
-  box.replaceChildren(tags, make("p", answer.summary), make("div", "Suggested reply (nothing is sent):\n" + answer.suggested_reply, "reply"));
-  used.in += tokens_in; used.out += tokens_out;
+function setBusy(value) {
+  document.querySelectorAll("#bar button, #bar select, #bar input, .actions button").forEach(b => b.disabled = value);
 }
 
-async function sortOne(name) {
-  const box = results[name];
-  box.replaceChildren(make("div", "Sorting…", "file"));
+function count({ tokens_in = 0, tokens_out = 0 }) {
+  used.in += tokens_in;
+  used.out += tokens_out;
+}
+
+function showUse(words) {
+  $("note").textContent = `${words} Tokens in: ${used.in}. Tokens out: ${used.out}.`;
+}
+
+// ---------- The inbox and the open email ----------
+
+function readMail([name, text]) {
+  const [top, ...rest] = text.split("\n\n");
+  const line = label => (top.split("\n").find(l => l.startsWith(label + ": ")) || "").slice(label.length + 2);
+  const from = line("From");
+  return { name, from, who: from.split(" <")[0] || name, subject: line("Subject") || "(no subject)", body: from ? rest.join("\n\n") : text,
+           button: make("button"), view: make("div", "Pick what the AI should do with this email.", "empty") };
+}
+
+function drawRow(mail) {
+  mail.button.replaceChildren(make("strong", mail.who), make("span", mail.subject, "subject"));
+  if (mail.answer?.urgent) mail.button.append(make("span", "Urgent", "tag urgent"));
+  if (mail.answer) mail.button.append(make("span", mail.answer.category, "tag"));
+}
+
+function openMail(mail) {
+  open = mail;
+  mails.forEach(m => m.button.setAttribute("aria-current", m === mail));
+  $("subject").textContent = mail.subject;
+  $("from").textContent = mail.from;
+  $("text").textContent = mail.body;
+  $("file").textContent = "inbox/" + mail.name;
+  $("result").replaceChildren(mail.view);
+}
+
+function show(mail, ...parts) {
+  mail.view.className = "";
+  mail.view.replaceChildren(...parts);
+}
+
+// ---------- Job 1: sort an email. One question, one answer. ----------
+
+async function sortMail(mail) {
+  show(mail, make("p", "Sorting…", "empty"));
   try {
-    showAnswer(box, await ask("/api/sort", { email: name, provider: $("provider").value, key: $("key").value.trim(), model: $("model").value.trim() }));
+    const result = await ask("/api/sort", choice(mail));
+    count(result);
+    const a = mail.answer = result.answer, card = make("div", "", "card"), facts = make("div", "", "facts"), reply = make("div", "", "reply");
+    for (const [label, value, kind] of [["Topic", a.category], ["Order number", a.order_number || "None given"], ["Urgent today", a.urgent ? "Yes" : "No", a.urgent ? "urgent-text" : ""]]) {
+      const fact = make("div");
+      fact.append(make("h3", label), make("div", value, kind));
+      facts.append(fact);
+    }
+    reply.append(make("h3", "Suggested reply. Nothing is sent."), a.suggested_reply);
+    card.append(facts, make("h3", "Summary"), make("p", a.summary), reply);
+    show(mail, card);
+    drawRow(mail);
     return true;
   } catch (error) {
-    box.replaceChildren(make("div", error.message, "error"));
+    show(mail, make("p", error.message, "error"));
     return false;
   }
 }
 
-async function run(names) {
-  document.querySelectorAll(".bar button, .bar select, .bar input, .sort").forEach(b => b.disabled = true);
+async function sortMany(chosen) {
+  setBusy(true);
   used = { in: 0, out: 0 };
   let done = 0;
-  for (const name of names) if (await sortOne(name)) done++;
-  $("note").textContent = `Sorted ${done} of ${names.length}. Tokens in: ${used.in}. Tokens out: ${used.out}.`;
-  document.querySelectorAll(".bar button, .bar select, .bar input, .sort").forEach(b => b.disabled = false);
+  for (const mail of chosen) if (await sortMail(mail)) done++;
+  showUse(`Sorted ${done} of ${chosen.length}.`);
+  setBusy(false);
 }
 
-async function showRequests(name) {
-  const three = await ask("/api/preview", { email: name });
-  $("three").replaceChildren(...Object.values(three).map(p => {
-    const column = make("div");
-    column.append(make("h3", p.name), make("pre", `POST ${p.url}\n\n${Object.entries(p.headers).map(h => h.join(": ")).join("\n")}\n\n${JSON.stringify(p.body, null, 2)}`));
+// ---------- Job 2: solve an email step by step. The program runs the tools. ----------
+
+const plain = name => name.replaceAll("_", " ");
+const details = call => Object.entries(call.details).map(([k, v]) => `${plain(k)}: ${v}`).join(", ") || "no details needed";
+
+function askPerson(call) {
+  return new Promise(decide => {
+    const box = make("div", "", "approve"), yes = make("button", "Yes, book it", "go"), no = make("button", "No");
+    box.append(make("div", "The program has stopped. Allow this?", "label"), make("p", `${plain(call.tool)}. ${details(call)}`), yes, no);
+    yes.onclick = () => decide([true, box]);
+    no.onclick = () => decide([false, box]);
+    addStep("person", box);
+    yes.focus();
+  });
+}
+
+let list;
+function addStep(who, ...parts) {
+  const item = make("li", "", who);
+  item.dataset.n = list.children.length + 1;
+  item.append(...parts);
+  list.append(item);
+  item.scrollIntoView({ block: "nearest" });
+}
+
+async function solve(mail) {
+  setBusy(true);
+  used = { in: 0, out: 0 };
+  list = make("ol");
+  list.id = "steps";
+  const waiting = make("p", "Working…", "empty");
+  show(mail, list, waiting);
+  try {
+    const { job } = await ask("/api/job/start", choice(mail));
+    let calls = [], state = "working";
+    while (state !== "done") {
+      let approved = null, box = null;
+      waiting.hidden = state === "approval";
+      if (state === "approval") [approved, box] = await askPerson(calls[0]);
+      waiting.hidden = false;
+      if (box) box.querySelectorAll("button").forEach(b => b.disabled = true);
+      const step = await ask("/api/job/next", { job, approved });
+      count(step);
+      state = step.state;
+      if (step.who === "ai" && step.calls.length) {
+        calls = step.calls;
+        for (const call of calls) addStep("ai", make("div", `The AI asks: ${plain(call.tool)}`, "label"), make("code", details(call)));
+      } else if (step.who === "ai") {
+        const reply = make("p", step.reply);
+        addStep("final", make("div", "The AI writes the reply. Nothing is sent.", "label"), reply);
+      } else {
+        calls = calls.slice(1);
+        const words = [make("div", step.who === "program" ? "The program looks it up" : approved ? "A person said yes" : "A person said no", "label"), make("code", step.result)];
+        if (box) box.replaceWith(...words); else addStep("program", ...words);
+      }
+      if (company().id === "practice") await new Promise(r => setTimeout(r, 600));  // Slow enough to follow in class
+    }
+    showUse(`Finished in ${list.children.length} steps.`);
+  } catch (error) {
+    list.querySelectorAll(".approve button").forEach(b => b.disabled = true);
+    mail.view.append(make("p", error.message, "error"));
+  }
+  waiting.remove();
+  setBusy(false);
+}
+
+// ---------- The three requests, side by side ----------
+
+let requests = [];
+function drawRequests(kind) {
+  $("tabSort").setAttribute("aria-pressed", kind === "sort");
+  $("tabSteps").setAttribute("aria-pressed", kind === "steps");
+  $("three").replaceChildren(...requests.map(company => {
+    const [url, headers, body] = company[kind], column = make("div");
+    column.append(make("h3", company.name), make("pre", `POST ${url}\n\n${Object.entries(headers).map(h => h.join(": ")).join("\n")}\n\n${JSON.stringify(body, null, 2)}`));
     return column;
   }));
+}
+
+async function showRequests() {
+  requests = (await ask("/api/preview", { email: open.name })).companies;
+  drawRequests("sort");
   $("dialog").showModal();
 }
+
+// ---------- Start ----------
 
 async function start() {
   const data = await ask("/api/setup");
   providers = data.providers;
   $("provider").append(...providers.map(p => new Option(p.name, p.id)));
-  $("provider").onchange = pickProvider;
-  pickProvider();
-  for (const [name, text] of Object.entries(data.emails)) {
-    const card = make("section", "", "mail"), left = make("div"), actions = make("div", "", "actions");
-    const sort = make("button", "Sort this one", "sort"), show = make("button", "Show the request");
-    sort.onclick = () => run([name]);
-    show.onclick = () => showRequests(name);
-    actions.append(sort, show);
-    left.append(make("div", name, "file"), make("pre", text), actions);
-    results[name] = make("div");
-    results[name].append(make("div", "Not sorted yet", "file"));
-    card.append(left, results[name]);
-    $("inbox").append(card);
+  $("provider").onchange = pickCompany;
+  pickCompany();
+  mails = Object.entries(data.emails).map(readMail);
+  for (const mail of mails) {
+    drawRow(mail);
+    mail.button.onclick = () => { openMail(mail); };
+    $("list").append(mail.button);
   }
-  $("all").onclick = () => run(Object.keys(data.emails));
+  openMail(mails[0]);
+  $("all").onclick = () => sortMany(mails);
+  $("sort").onclick = () => sortMany([open]);
+  $("solve").onclick = () => solve(open);
+  $("show").onclick = () => showRequests().catch(error => $("note").textContent = error.message);
+  $("tabSort").onclick = () => drawRequests("sort");
+  $("tabSteps").onclick = () => drawRequests("steps");
   $("close").onclick = () => $("dialog").close();
 }
 start().catch(error => $("note").textContent = error.message);

@@ -17,11 +17,14 @@ from pathlib import Path
 
 import practice
 import settings
+import steps
 import task
+import tools
 from providers import PROVIDERS, NeedsAPerson
 
 HERE = Path(__file__).parent
 PORT = 8000
+JOBS = {}  # The step-by-step jobs that are not finished yet
 
 
 # ---------- Reading files ----------
@@ -80,6 +83,28 @@ def sort_email(provider_id, key, model, email_name):
     return {"answer": task.check_answer(json.loads(text)), "tokens_in": tokens_in, "tokens_out": tokens_out}
 
 
+def start_job(provider_id, key, model, email_name):
+    """Begin working one email step by step. steps.py holds the loop."""
+    if provider_id != "practice":
+        key = key or saved_key(PROVIDERS[provider_id].KEY_NAME)
+        if not key:
+            raise ValueError("Paste an API key first, or choose Practice mode.")
+    job = steps.Job(provider_id, key, model or settings.MODELS.get(provider_id), email_name, read_inbox()[email_name], send)
+    JOBS[job.id] = job
+    while len(JOBS) > 20:  # Forget old jobs that nobody finished.
+        JOBS.pop(next(iter(JOBS)))
+    return {"job": job.id}
+
+
+def continue_job(job_id, approved):
+    if job_id not in JOBS:
+        raise ValueError("That job has ended. Start it again.")
+    result = JOBS[job_id].next(approved)
+    if result["state"] == "done":
+        JOBS.pop(job_id, None)
+    return result
+
+
 def explain(error):
     """Turn an error into a sentence that a person can act on."""
     if isinstance(error, urllib.error.HTTPError):
@@ -114,7 +139,7 @@ def explain(error):
 # ---------- The web page ----------
 
 def setup():
-    choices = [{"id": "practice", "name": "Practice mode (no key, no AI)", "model": "", "has_key": True}]
+    choices = [{"id": "practice", "name": "Practice mode (no key)", "model": "", "has_key": True}]
     for provider_id, provider in PROVIDERS.items():
         choices.append({
             "id": provider_id,
@@ -128,11 +153,16 @@ def setup():
 def preview(email_name):
     """The same job, written the way each company wants it. Nothing is sent and no real key is used."""
     email_text = read_inbox()[email_name]
-    result = {}
+    result = []
     for provider_id, provider in PROVIDERS.items():
-        url, headers, body = make_request(provider_id, "YOUR-KEY", None, email_text)
-        result[provider_id] = {"name": provider.NAME, "url": url, "headers": headers, "body": body}
-    return result
+        first_step = provider.build_step("YOUR-KEY", settings.MODELS[provider_id], task.step_instructions(),
+                                         provider.start(email_text), tools.TOOLS, settings.MAX_TOKENS)
+        result.append({
+            "name": provider.NAME,
+            "sort": make_request(provider_id, "YOUR-KEY", None, email_text),
+            "steps": first_step,
+        })
+    return {"companies": result}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -154,12 +184,17 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            if self.path == "/api/job/next":
+                self.reply_json(200, continue_job(data["job"], data.get("approved")))
+                return
             if data["email"] not in read_inbox():
                 raise ValueError("That email is not in the inbox folder.")
             if self.path == "/api/preview":
                 self.reply_json(200, preview(data["email"]))
             elif self.path == "/api/sort":
                 self.reply_json(200, sort_email(data["provider"], data.get("key", ""), data.get("model", ""), data["email"]))
+            elif self.path == "/api/job/start":
+                self.reply_json(200, start_job(data["provider"], data.get("key", ""), data.get("model", ""), data["email"]))
             else:
                 self.reply_json(404, {"error": "Not found."})
         except Exception as error:  # Show every problem on the page instead of stopping the app.

@@ -2,7 +2,12 @@
 
 A small practice app for learning how a program talks to an AI, and how Git keeps track of the work.
 
-A made-up shipping company has eight made-up emails in its inbox. The app sends each one to an AI and gets back the same five things every time: what it is about, the order number, whether it is urgent, a short summary, and a suggested reply. It never sends a reply to anyone.
+A made-up shipping company has eight made-up emails in its inbox. The app shows two ways to use an AI:
+
+- **Sort this email.** One question, one answer. The AI returns the same five things every time: the topic, the order number, whether it is urgent, a short summary and a suggested reply.
+- **Solve it step by step.** The AI asks the program to look things up, one step after another. Before anything is booked, the program stops and waits for a person to say yes.
+
+It never sends a reply to anyone, and no real truck moves. It is for training, not for real work.
 
 It works with **Claude**, **OpenAI** or **Gemini**. You bring the key. There is also a practice mode that needs no key.
 
@@ -39,7 +44,7 @@ An API account is usually separate from a chat subscription and has its own bill
 
 ## The main idea: one job, three ways to ask
 
-Press **Show the request** on any email to see all three side by side.
+Open any email and press **Show the request** to see all three side by side.
 
 | | Claude | OpenAI | Gemini |
 |---|---|---|---|
@@ -50,18 +55,38 @@ Press **Show the request** on any email to see all three side by side.
 | The limit | `max_tokens` | `max_output_tokens` | `generation_config` |
 | Finished normally | `end_turn` | `completed` | `completed` |
 
+For work that takes several steps, they also differ in how tools are listed and used:
+
+| | Claude | OpenAI | Gemini |
+|---|---|---|---|
+| A tool's fields are listed in | `input_schema` | `parameters` | `parameters` |
+| The AI asks for a tool with | `tool_use` | `function_call` | `function_call` |
+| We hand back the result with | `tool_result` | `function_call_output` | `function_result` |
+
 The answer shape itself is the same for all three. It is a standard format called JSON Schema.
 
 Each company also offers its own ready-made Python package. This app does not use them, so that you can see exactly what is sent.
+
+## How the step-by-step job works
+
+1. The program sends the email and a list of tools to the AI.
+2. The AI cannot use a tool. It can only ask. The program runs the tool and sends back what it found.
+3. This repeats until the AI writes its last reply.
+
+Looking something up is harmless, so the program just does it. Booking a delivery changes something, so the program waits for a person. That rule is in the code, in `steps.py`, and the AI cannot skip it.
+
+In practice mode, only the AI's part is written ahead of time. The tools really run. It works for emails 01, 02, 06 and 07.
 
 ## What is in the folder
 
 | File | What it does |
 |---|---|
 | `settings.py` | The reply style and the model names. Start here. |
-| `task.py` | The instructions, and the exact shape every answer must have |
+| `task.py` | The instructions, and the exact shape every sorted answer must have |
+| `tools.py` | What the AI may ask for, and the made-up orders, stock and trucks |
+| `steps.py` | The step-by-step loop, and the stop for a person |
 | `providers/` | One short file for each company |
-| `practice.py` | The answers for practice mode, written by hand |
+| `practice.py` | The answers for practice mode, written ahead of time |
 | `inbox/` | The made-up emails. Add your own `.txt` file and refresh the page. |
 | `app.py` | Runs the page and sends the requests |
 | `web/index.html` | The page you see |
@@ -71,8 +96,10 @@ Each company also offers its own ready-made Python package. This app does not us
 ## Things to try
 
 1. Sort `07_sneaky.txt` with a real AI. The email tries to give the AI orders. Does it obey?
-2. Change `REPLY_STYLE` in `settings.py`, then stop and restart the app.
-3. Sort the same email with two companies and compare.
+2. Solve `01_late_pallets.txt` step by step, and say **No** when it asks. How does the reply change?
+3. Change `REPLY_STYLE` in `settings.py`, then stop and restart the app.
+4. Add an order or a truck in `tools.py` and write an email that needs it.
+5. Sort the same email with two companies and compare.
 
 ## Run the checks
 

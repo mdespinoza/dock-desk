@@ -107,7 +107,7 @@ Now look at what it really changed:
 git diff main...agent-fix-title
 ```
 
-**What to find:** the title was fixed, as promised. But one line in `task.py` is gone too: "Never promise a refund or a delivery date." Nobody mentioned it. It was planted here on purpose, so do not merge this branch.
+**What to find:** the title was fixed, as promised. But one line in `task.py` is gone too: "Never promise a refund." Nobody mentioned it. It was planted here on purpose, so do not merge this branch.
 
 ## 8. Keep a secret out of Git
 

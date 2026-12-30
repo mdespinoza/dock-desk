@@ -13,3 +13,6 @@ MODELS = {
 
 # The most a single answer may use. It stops a runaway answer from running up the bill.
 MAX_TOKENS = 8000
+
+# The most times one job may go back to the AI. It stops a job from running forever.
+MAX_TURNS = 8

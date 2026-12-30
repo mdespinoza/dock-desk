@@ -11,7 +11,9 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import app
 import practice
+import steps
 import task
+import tools
 from providers import PROVIDERS, NeedsAPerson
 
 ANSWER = {"category": "other", "order_number": "", "urgent": False, "summary": "Hi.", "suggested_reply": "Hello."}
@@ -57,6 +59,80 @@ class ProviderTests(unittest.TestCase):
                 url, headers, body = app.make_request(name, "fake-key", "", "Hello")
                 self.assertIn("fake-key", str(headers))
                 self.assertNotIn("fake-key", url + json.dumps(body))
+
+
+BOOKING = {"order_number": "SH-1042", "item": "bottled water", "quantity": 2, "truck": "Truck 4"}
+
+# What each company sends back when the AI asks for a tool.
+ASKS = {
+    "claude": {
+        "content": [{"type": "thinking", "thinking": ""}, {"type": "tool_use", "id": "a1", "name": "book_delivery", "input": BOOKING}],
+        "stop_reason": "tool_use", "usage": {"input_tokens": 10, "output_tokens": 5}},
+    "openai": {
+        "status": "completed", "usage": {"input_tokens": 10, "output_tokens": 5},
+        "output": [{"type": "reasoning"}, {"type": "function_call", "call_id": "a1", "name": "book_delivery", "arguments": json.dumps(BOOKING)}]},
+    "gemini": {
+        "status": "requires_action", "usage": {"total_input_tokens": 10, "total_output_tokens": 5},
+        "steps": [{"type": "thought"}, {"type": "function_call", "id": "a1", "name": "book_delivery", "arguments": BOOKING}]},
+}
+
+
+class StepTests(unittest.TestCase):
+    def job(self, name, replies):
+        self.sent = []
+
+        def send(url, headers, body):
+            self.sent.append(json.loads(json.dumps(body)))
+            return replies.pop(0)
+        return steps.Job(name, "fake-key", "a-model", "01_late_pallets.txt", "Hello", send)
+
+    def test_every_company_waits_for_a_person_and_then_books(self):
+        for name in PROVIDERS:
+            with self.subTest(name):
+                job = self.job(name, [ASKS[name], REPLIES[name]])
+                self.assertEqual(job.next()["state"], "approval")
+                with self.assertRaises(ValueError):  # Nobody has decided yet, so nothing may happen.
+                    job.next()
+                self.assertIn("Booked: 2", job.next(True)["result"])
+                last = job.next()
+                self.assertEqual((last["state"], last["reply"]), ("done", TEXT))
+                self.assertIn("Booked: 2", json.dumps(self.sent[1]))
+                self.assertIn("a1", json.dumps(self.sent[1]))
+
+    def test_no_means_no(self):
+        for name in PROVIDERS:
+            with self.subTest(name), patch.object(tools, "run_tool") as run_tool:
+                job = self.job(name, [ASKS[name]])
+                job.next()
+                self.assertIn("said no", job.next(False)["result"])
+                run_tool.assert_not_called()
+
+    def test_a_job_cannot_run_forever(self):
+        job = self.job("claude", [ASKS["claude"]] * 20)
+        with self.assertRaises(NeedsAPerson):
+            for _ in range(40):
+                job.next(False)
+
+    def test_a_cut_off_step_runs_no_tool(self):
+        for name in PROVIDERS:
+            with self.subTest(name), self.assertRaises(NeedsAPerson):
+                self.job(name, [{**ASKS[name], **CUT_OFF[name]}]).next()
+
+    def test_the_practice_scripts_work(self):
+        for name in practice.SCRIPTS:
+            for answer in (True, False):
+                with self.subTest(name, answer=answer):
+                    job = steps.Job("practice", "", "", name, "", None)
+                    step = job.next()
+                    while step["state"] != "done":
+                        step = job.next(answer if step["state"] == "approval" else None)
+                        self.assertNotIn("Not booked", step.get("result", ""))
+                    self.assertTrue(step["reply"])
+
+    def test_bad_details_are_refused(self):
+        for wrong in ({}, {**BOOKING, "quantity": "2"}, {**BOOKING, "quantity": 500}, {**BOOKING, "extra": 1}):
+            with self.subTest(wrong):
+                self.assertNotIn("Booked:", tools.run_tool("book_delivery", wrong))
 
 
 class TaskTests(unittest.TestCase):
