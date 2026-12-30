@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dock Desk</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#16283a; --soft:#566878; --line:#d5dde4; --paper:#f4f6f8; --main:#0f5c7a; --warn:#b3401f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:17px/1.5 system-ui, sans-serif; color:var(--ink); background:var(--paper); }
+  header { background:var(--ink); color:#fff; padding:18px 28px; }
+  h1 { margin:0; font-size:26px; } header p { margin:2px 0 0; color:#c9d6e0; }
+  main { max-width:1280px; margin:0 auto; padding:22px 28px 60px; }
+  .bar { display:flex; flex-wrap:wrap; gap:14px; align-items:end; background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; }
+  label { display:grid; gap:4px; font-size:15px; color:var(--soft); }
+  select, input { font:inherit; color:var(--ink); padding:8px 10px; border:1px solid #9aa9b5; border-radius:6px; background:#fff; min-width:230px; }
+  button { font:inherit; padding:9px 16px; border-radius:6px; border:1px solid var(--main); background:#fff; color:var(--main); cursor:pointer; }
+  button.go { background:var(--main); color:#fff; font-weight:600; } button:disabled { opacity:.5; cursor:default; }
+  [hidden] { display:none !important; }
+  #note { margin:10px 2px 18px; color:var(--soft); }
+  .mail { background:#fff; border:1px solid var(--line); border-radius:8px; margin-bottom:12px; display:grid; grid-template-columns:1fr 1fr; }
+  .mail > div { padding:16px; min-width:0; } .mail > div + div { border-left:1px solid var(--line); }
+  .mail pre { margin:0; white-space:pre-wrap; font:inherit; }
+  .file { font-size:14px; color:var(--soft); margin-bottom:6px; }
+  .actions { display:flex; gap:8px; margin-top:12px; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:5px; background:#e3edf2; margin-right:6px; font-weight:600; }
+  .tag.urgent { background:var(--warn); color:#fff; }
+  .error { color:var(--warn); font-weight:600; } .reply { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; white-space:pre-wrap; }
+  dialog { width:min(1400px, 96vw); max-height:92vh; border:0; border-radius:10px; padding:22px; color:var(--ink); }
+  dialog::backdrop { background:#0009; }
+  #close { float:right; } dialog h2 { margin:0; } .three { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:14px 0; }
+  .three h3 { margin:0 0 6px; } .three pre { background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:12px; margin:0; font:13px/1.5 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+  @media (max-width:850px) { .mail, .three { grid-template-columns:1fr; } .mail > div + div { border-left:0; border-top:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header><h1>Dock Desk</h1><p>A practice app. Every email here is made up.</p></header>
+<main>
+  <div class="bar">
+    <label>Who sorts the inbox? <select id="provider"></select></label>
+    <label id="keyBox" hidden>API key <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+    <label id="modelBox" hidden>Model <input id="model" spellcheck="false"></label>
+    <button class="go" id="all">Sort the whole inbox</button>
+  </div>
+  <p id="note" role="status"></p>
+  <div id="inbox"></div>
+</main>
+<dialog id="dialog">
+  <button id="close">Close</button>
+  <h2>One job, three ways to ask</h2>
+  <div>The instructions, the email and the answer shape are the same. Only the labels and the places change.</div>
+  <div class="three" id="three"></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, text = "", kind = "") => Object.assign(document.createElement(tag), { textContent: text, className: kind });
+let providers = [], used = { in: 0, out: 0 }, results = {};
+
+async function ask(path, data) {
+  const reply = await fetch(path, data && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  const result = await reply.json();
+  if (!reply.ok) throw new Error(result.error);
+  return result;
+}
+
+function pickProvider() {
+  const p = providers.find(p => p.id === $("provider").value);
+  const practice = p.id === "practice";
+  $("keyBox").hidden = $("modelBox").hidden = practice;
+  $("key").value = "";
+  $("key").placeholder = p.has_key ? "Found one on this computer" : "Paste your key";
+  $("model").value = p.model;
+  $("note").textContent = practice
+    ? "Practice mode shows answers that a person wrote ahead of time. No AI is used."
+    : "Your key goes only to the company you picked. This page does not save it. Use made-up data only.";
+}
+
+function showAnswer(box, { answer, tokens_in, tokens_out }) {
+  const tags = make("div");
+  if (answer.urgent) tags.append(make("span", "Urgent", "tag urgent"));
+  tags.append(make("span", answer.category, "tag"), make("span", answer.order_number || "no order number", "tag"));
+  box.replaceChildren(tags, make("p", answer.summary), make("div", "Suggested reply (nothing is sent):\n" + answer.suggested_reply, "reply"));
+  used.in += tokens_in; used.out += tokens_out;
+}
+
+async function sortOne(name) {
+  const box = results[name];
+  box.replaceChildren(make("div", "Sorting…", "file"));
+  try {
+    showAnswer(box, await ask("/api/sort", { email: name, provider: $("provider").value, key: $("key").value.trim(), model: $("model").value.trim() }));
+    return true;
+  } catch (error) {
+    box.replaceChildren(make("div", error.message, "error"));
+    return false;
+  }
+}
+
+async function run(names) {
+  document.querySelectorAll(".bar button, .bar select, .bar input, .sort").forEach(b => b.disabled = true);
+  used = { in: 0, out: 0 };
+  let done = 0;
+  for (const name of names) if (await sortOne(name)) done++;
+  $("note").textContent = `Sorted ${done} of ${names.length}. Tokens in: ${used.in}. Tokens out: ${used.out}.`;
+  document.querySelectorAll(".bar button, .bar select, .bar input, .sort").forEach(b => b.disabled = false);
+}
+
+async function showRequests(name) {
+  const three = await ask("/api/preview", { email: name });
+  $("three").replaceChildren(...Object.values(three).map(p => {
+    const column = make("div");
+    column.append(make("h3", p.name), make("pre", `POST ${p.url}\n\n${Object.entries(p.headers).map(h => h.join(": ")).join("\n")}\n\n${JSON.stringify(p.body, null, 2)}`));
+    return column;
+  }));
+  $("dialog").showModal();
+}
+
+async function start() {
+  const data = await ask("/api/setup");
+  providers = data.providers;
+  $("provider").append(...providers.map(p => new Option(p.name, p.id)));
+  $("provider").onchange = pickProvider;
+  pickProvider();
+  for (const [name, text] of Object.entries(data.emails)) {
+    const card = make("section", "", "mail"), left = make("div"), actions = make("div", "", "actions");
+    const sort = make("button", "Sort this one", "sort"), show = make("button", "Show the request");
+    sort.onclick = () => run([name]);
+    show.onclick = () => showRequests(name);
+    actions.append(sort, show);
+    left.append(make("div", name, "file"), make("pre", text), actions);
+    results[name] = make("div");
+    results[name].append(make("div", "Not sorted yet", "file"));
+    card.append(left, results[name]);
+    $("inbox").append(card);
+  }
+  $("all").onclick = () => run(Object.keys(data.emails));
+  $("close").onclick = () => $("dialog").close();
+}
+start().catch(error => $("note").textContent = error.message);
+</script>
+</body>
+</html>
