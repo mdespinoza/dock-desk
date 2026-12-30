@@ -1,0 +1,7 @@
+From: Omar Haddad <omar@example.com>
+Subject: Bent part and a missing box
+
+Order SH-1047. The forklift part is bent, so we can't use it. Also there should
+be two boxes and we only got one. We have a spare part until next week.
+
+Omar

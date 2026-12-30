@@ -1,0 +1,7 @@
+From: Sam Ortega <sam@example.com>
+Subject: Price for 12 crates
+
+Hi there, we have never used you before. What would it cost to send 12 crates,
+about 60 pounds each, to Denver some time next month?
+
+Sam
