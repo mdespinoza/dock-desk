@@ -2,14 +2,19 @@
 
 NAME = "Gemini (Google)"
 KEY_NAME = "GEMINI_API_KEY"
+URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
 
-def build_request(key, model, instructions, message, shape, max_tokens):
-    url = "https://generativelanguage.googleapis.com/v1beta/interactions"
-    headers = {
+def headers(key):
+    return {
         "x-goog-api-key": key,
         "Content-Type": "application/json",
     }
+
+
+# ---------- One question, one answer ----------
+
+def build_request(key, model, instructions, message, shape, max_tokens):
     body = {
         "model": model,
         "generation_config": {"max_output_tokens": max_tokens},
@@ -18,7 +23,7 @@ def build_request(key, model, instructions, message, shape, max_tokens):
         "response_format": {"type": "text", "mime_type": "application/json", "schema": shape},
         "store": False,
     }
-    return url, headers, body
+    return URL, headers(key), body
 
 
 def read_reply(reply):
@@ -29,3 +34,41 @@ def read_reply(reply):
     usage = reply["usage"]
     # Google counts thinking separately but charges for it as output, so we add the two together.
     return text, problem, usage["total_input_tokens"], usage["total_output_tokens"] + usage.get("total_thought_tokens", 0)
+
+
+# ---------- Several steps ----------
+
+def start(message):
+    return [{"type": "user_input", "content": [{"type": "text", "text": message}]}]
+
+
+def build_step(key, model, instructions, conversation, tools, max_tokens):
+    body = {
+        "model": model,
+        "generation_config": {"max_output_tokens": max_tokens},
+        "system_instruction": instructions,
+        "input": conversation,
+        "tools": [
+            {"type": "function", "name": t["name"], "description": t["description"], "parameters": t["shape"]}
+            for t in tools
+        ],
+        "store": False,
+    }
+    return URL, headers(key), body
+
+
+def read_step(reply):
+    """Returns what to add to the conversation, the tools it asked for, and the same four things as read_reply."""
+    steps = reply.get("steps", [])
+    calls = [(step["id"], step["name"], step["arguments"]) for step in steps if step["type"] == "function_call"]
+    text, problem, tokens_in, tokens_out = read_reply(reply)
+    if problem == "requires_action":
+        problem = None  # It stopped to ask for a tool. That is normal here.
+    return steps, calls, text, problem, tokens_in, tokens_out
+
+
+def give_results(results):
+    return [
+        {"type": "function_result", "call_id": call_id, "name": name, "result": [{"type": "text", "text": result}]}
+        for call_id, name, result in results
+    ]
