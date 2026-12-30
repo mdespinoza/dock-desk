@@ -1,0 +1,6 @@
+# Files Git must never save. The first one can hold your API key.
+.env
+
+# Clutter that Python and the Mac make by themselves
+__pycache__/
+.DS_Store
