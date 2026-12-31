@@ -1,7 +1,0 @@
-From: Chris Bell <chris@example.com>
-Subject: chairs
-
-hey just checking on the chairs we ordered, thought they'd be here by now?
-we don't need them until the end of the month
-
-chris
