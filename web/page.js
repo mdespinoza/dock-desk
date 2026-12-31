@@ -104,6 +104,7 @@ function openMail(mail) {
   $("result").replaceChildren(mail.view);
   mail.log.id = "log";
   $("log").replaceWith(mail.log);
+  ottoReads(mail.body);
 }
 
 function clear(mail, ...parts) {
@@ -429,6 +430,8 @@ function drawKeys({ keys }) {
     const state = make("span", item.ending ? `Saved, ends in ${item.ending}` : "No key yet", item.ending ? "state on" : "state");
     Object.assign(box, { type: "password", id: `key-${item.id}`, autocomplete: "off", spellcheck: false, placeholder: item.ending ? "Paste a new key to replace it" : "Paste your key" });
     name.htmlFor = box.id;
+    box.onfocus = () => { guard.feel("shy"); guard.say("I'm not looking!", 0); };
+    box.onblur = () => { guard.feel(""); guard.say(""); };
     remove.type = check.type = "button";
     remove.disabled = check.disabled = !item.ending;
     const tell = (words, kind) => { row.querySelector(".told")?.remove(); row.append(make("p", words, `told ${kind}`)); };
@@ -445,6 +448,9 @@ function drawKeys({ keys }) {
         for (const one of result.keys) providers.find(p => p.id === one.id).has_key = Boolean(one.ending);
         pickCompany(company());
         drawKeys(result);
+        guard.feel("");
+        guard.act(key ? "wave" : "");
+        guard.say(key ? "Saved. Git can't see it." : "Gone.", 3500);
       } catch (error) { tell(error.message, "error"); }
     };
     row.onsubmit = event => { event.preventDefault(); if (box.value.trim()) change(box.value); else box.focus(); };
@@ -460,7 +466,12 @@ function drawKeys({ keys }) {
   }));
 }
 
+const guard = makeOtto(52);  // Otto looks away while you type a key
+$("keyLane").append(guard);
+
 async function openKeys() {
+  guard.go(0, 0);
+  guard.feel("");
   drawKeys(await ask("/api/keys"));
   $("keyDialog").showModal();
 }
@@ -836,7 +847,19 @@ function drawUsage() {
   label.htmlFor = "budget";
   const costs = list.map(call => call.cost), cost = costs.includes(null) ? null : costs.reduce((a, b) => a + b, 0);
   const left = share >= 1 ? `${(all - budget).toLocaleString()} over budget` : `${(budget - all).toLocaleString()} left`;
-  const top = wrap("usepart", wrap("budget", label, box, make("strong", percent(share))), meter(share, `big ${level(share)}`),
+  const swimmer = makeOtto(44), water = wrap("lane", swimmer);
+  swimmer.go(0, 0);
+  swimmer.hold(all ? "slip" : "");
+  setTimeout(() => {
+    swimmer.go(Math.min(1, share), 1.2);
+    swimmer.act("walk", all ? 1300 : 0);
+    if (!all) return;
+    setTimeout(() => {
+      swimmer.feel(share >= 1 ? "bad" : "");
+      swimmer.say(share >= 1 ? "Over budget!" : share >= 0.75 ? "Getting close…" : "Plenty left", 6000);
+    }, 1300);
+  }, 60);
+  const top = wrap("usepart", wrap("budget", label, box, make("strong", percent(share))), water, meter(share, `big ${level(share)}`),
     make("p", `${all.toLocaleString()} tokens used, ${left}. ${list.length} ${list.length === 1 ? "call" : "calls"}${list.length ? `, about ${dollars(cost)}` : ""}.`));
   const parts = [top];
   if (showExample) parts.unshift(make("p", "These are made-up numbers, to show how this screen reads.", "madeup"));
@@ -883,6 +906,7 @@ function welcome() {
   const saved = withKey().map(p => p.name.split(" ")[0]);
   $("startKeysAbout").textContent = saved.length ? `Saved on this computer: ${saved.join(", ")}. Real calls cost a little.` : "Claude, OpenAI or Gemini. Real answers, and each call costs a little.";
   $("startPractice").onclick = () => $("welcome").close();
+  $("startTour").onclick = () => { $("welcome").close(); startTour(); };
   $("startKeys").onclick = () => {
     $("welcome").close();
     if (saved.length) return pickCompany(withKey()[0]);
@@ -942,6 +966,7 @@ async function start() {
   checkCode();
   welcome();
   drawMini();
+  $("openTour").onclick = startTour;
   $("openUsage").onclick = openUsage;
   $("closeUsage").onclick = () => $("usageDialog").close();
   $("exampleUsage").onclick = () => { showExample = !showExample; drawUsage(); };

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/title.svg" width="100%" alt="Dock Desk. The AI looks things up, a person says yes, and a reply is ready.">
+  <img src="docs/title.svg" width="100%" alt="Dock Desk. Otto the sea otter floats by with a box. The AI looks things up, a person says yes, and a reply is ready.">
 </p>
 
 > [!NOTE]
@@ -198,7 +198,7 @@ An API account is usually separate from a chat subscription and has its own bill
 | `practice.py` | The answers for practice mode, written ahead of time |
 | `inbox/` | The made-up emails. Add your own `.txt` file and refresh the page. |
 | `app.py` | Runs the page and sends the requests |
-| `web/` | The page you see. `page.js` runs the buttons, `style.css` sets the look, and `otter.js` is Otto, the sea otter who helps out. Click Otto for a trick. |
+| `web/` | The page you see. `page.js` runs the buttons, `style.css` sets the look, and `otter.js` is Otto, the sea otter who helps out. Press **Tour** and Otto shows you around, or click Otto for a trick. |
 | `docs/` | The moving pictures in this README |
 | `tests/` | Checks that run without a key |
 | `GIT_DEMO.md` | A step-by-step tour of Git, using this folder |
