@@ -46,7 +46,7 @@ nav { background:var(--panel); border-right:1px solid var(--line); }
 main { padding:30px clamp(24px,3.4vw,52px) 40px; }
 .from { color:var(--soft); } article h2 { font-size:30px; line-height:1.2; letter-spacing:-.022em; margin:4px 0 14px; text-wrap:balance; }
 #text { white-space:pre-line; font-size:17px; color:#d6dae1; max-width:68ch; }
-.actions { display:flex; gap:10px; margin:22px 0; padding-bottom:22px; border-bottom:1px solid var(--line); }
+.actions { display:flex; flex-wrap:wrap; gap:10px; margin:22px 0; padding-bottom:22px; border-bottom:1px solid var(--line); }
 .empty { color:var(--soft); } .error { color:var(--red); margin-top:16px; }
 
 dl { display:grid; grid-template-columns:130px minmax(0,1fr); gap:10px 0; margin:0; } dt { color:var(--soft); } dd { margin:0; font-weight:500; } dd .pill { margin:0; }
@@ -77,6 +77,14 @@ table { width:100%; border-collapse:collapse; margin-top:10px; font-variant-nume
 #keyList label { font-weight:550; } #keyList .state { grid-column:2 / -1; text-align:right; color:var(--soft); font-size:15px; } #keyList .state.on { color:var(--green); }
 #keyList input { width:100%; } #keyList .error { grid-column:1 / -1; margin:4px 0 0; } #keyList a { color:var(--blue); font-size:15px; grid-column:1 / -1; justify-self:start; }
 .small { font-size:15px; border-top:1px solid var(--line); } code { font-family:var(--mono); color:var(--text); }
+
+/* ---------- Compare companies ---------- */
+#compareDialog { width:min(1180px,95vw); height:fit-content; max-height:92vh; }
+#pick { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:0 18px 18px; } #pick label { display:flex; align-items:center; gap:9px; height:36px; padding:0 14px; border:1px solid var(--edge); border-radius:8px; background:var(--raised); cursor:pointer; } #pick label.off { color:var(--soft); background:transparent; cursor:default; } #pick input { width:16px; height:16px; margin:0; padding:0; accent-color:var(--blue); } #pick span { color:var(--soft); font-size:15px; }
+#compare { overflow-x:auto; } #compare > p { padding:14px 18px; color:var(--soft); font-size:15px; } #compare > .error { color:var(--red); margin:0; border-top:1px solid var(--line); }
+#compare table { table-layout:fixed; min-width:640px; margin:0; border-top:1px solid var(--line); } #compare th, #compare td { text-align:left; vertical-align:top; padding:9px 18px; overflow-wrap:anywhere; } #compare td { border-left:1px solid var(--line); } #compare th:first-child { width:190px; color:var(--soft); font-weight:400; } #compare tr:first-child th { font-size:17px; font-weight:600; color:var(--text); background:var(--raised); }
+#compare tr:nth-child(2) td, #compare tr:nth-child(3) td { font-size:22px; font-weight:600; } #compare td i { display:block; height:4px; margin:7px 0 3px; border-radius:2px; background:var(--blue); } #compare tr:last-child td { white-space:pre-line; } #compare tr:last-child > * { border-bottom:0; }
+.tag { margin-left:10px; padding:2px 8px; border-radius:20px; font-size:14px; font-weight:500; color:var(--amber); background:#ffb84d1f; vertical-align:middle; white-space:nowrap; } .tag.best { color:var(--green); background:#4ad2951f; }
 
 /* ---------- Behind the scenes ---------- */
 #console { background:var(--panel); border-left:1px solid var(--line); }

@@ -32,6 +32,7 @@ On Windows, type `python app.py`. A page opens in your browser. Open Dana's emai
 | **APIs** | Press **Compare requests** and look at one job written three ways | [One job, three ways to ask](#one-job-three-ways-to-ask) |
 | **AI agents** | Say **No** when the program asks, and watch the reply change | [Who does what](#who-does-what) |
 | **Cost** | Use a real key, and read what each call used: cost, time, speed and kinds of tokens | [What a call costs](#what-a-call-costs) |
+| **Choosing an AI** | Press **Compare companies** and run one email on two or three at once | [Compare the companies](#compare-the-companies) |
 | **Git** | Settle three conflicts between teammates | [The team and its branches](#the-team-and-its-branches) |
 
 ## One job, three ways to ask
@@ -93,6 +94,12 @@ After every call to a real AI, the app shows:
 
 A step-by-step job makes several calls, so it ends with a table and a total. An answer that gets cut off still costs money, so the app shows those too. Practice mode makes no calls and costs nothing.
 
+## Compare the companies
+
+Save a key for two or three companies, open an email and press **Compare companies**. The same email goes to all of them at the same moment. You see the cost, the time, the tokens and the answers side by side, and where the answers differ.
+
+One run is not a fair test. Times change from run to run, and the companies' default models here differ in size and price. You can change the models in [`settings.py`](settings.py). Each company bills you for its own call.
+
 ## The team and its branches
 
 This repo looks like a real team worked on it, so that you can practice what real teams do.
@@ -132,7 +139,7 @@ An API account is usually separate from a chat subscription and has its own bill
 1. Sort the "Not A Robot" email with a real AI. The email tries to give the AI orders. Does it obey?
 2. Change `REPLY_STYLE` in `settings.py`, then stop and restart the app.
 3. Add an order or a truck in `tools.py`, and write an email that needs it.
-4. Sort the same email with two companies and compare.
+4. Compare all three companies on the "Not A Robot" email. Which ones obey it?
 
 <details>
 <summary><b>What is in the folder</b></summary>

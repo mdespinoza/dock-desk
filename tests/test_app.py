@@ -50,6 +50,13 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual((result["answer"], result["tokens_in"], result["tokens_out"]), (ANSWER, 10, 5))
                 self.assertEqual(sum(result["call"]["tokens"].values()), 15)
 
+    def test_companies_can_be_compared_with_only_the_saved_keys(self):
+        for name in PROVIDERS:  # The Compare screen sends no key and no model.
+            with self.subTest(name), patch.object(app, "saved_key", return_value="saved-key"), \
+                    patch.object(app, "send", return_value=REPLIES[name]) as send:
+                self.assertGreater(app.sort_email(name, "", "", "05_thank_you.txt")["call"]["cost"], 0)
+                self.assertIn("saved-key", str(send.call_args[0][1]))
+
     def test_a_cut_off_answer_goes_to_a_person(self):
         for name in PROVIDERS:
             with self.subTest(name), patch.object(app, "send", return_value={**REPLIES[name], **CUT_OFF[name]}):

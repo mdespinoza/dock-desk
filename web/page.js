@@ -354,6 +354,102 @@ async function openKeys() {
   $("keyDialog").showModal();
 }
 
+// ---------- Compare: the same email goes to two or three companies at the same time ----------
+
+const NO_VALUE = "Not reported";
+const tokenRow = kind => [kind.startsWith("cache") ? KINDS[kind] : `${KINDS[kind]} tokens`, run => run.call && (run.call.tokens[kind]?.toLocaleString() ?? NO_VALUE)];
+const ROWS = [
+  ["Cost", run => run.call && dollars(run.call.cost), { number: run => run.call?.cost, best: "Cheapest" }],
+  ["Time", run => run.call && seconds(run.call.seconds), { number: run => run.call?.seconds, best: "Fastest" }],
+  ["Tokens per s", run => run.call && (run.call.speed?.toLocaleString() ?? "Not known")],
+  ...Object.keys(KINDS).map(tokenRow),
+  ["Model", run => run.call?.model],
+  ["Why it stopped", run => run.call?.stopped],
+  ["Topic", run => run.answer && capital(run.answer.category), { agree: true }],
+  ["Order", run => run.answer && (run.answer.order_number || "None given"), { agree: true }],
+  ["Urgent today", run => run.answer && (run.answer.urgent ? "Yes" : "No"), { agree: true }],
+  ["Draft reply", run => run.answer?.suggested_reply],
+];
+const skipped = new Set();  // The companies you unticked
+let comparing = false;
+
+function drawPick() {
+  const real = providers.filter(p => p.id !== "practice");
+  const chosen = real.filter(p => p.has_key && !skipped.has(p.id));
+  const run = make("button", comparing ? "Running…" : "Run them together", "go");
+  run.id = "run";
+  run.disabled = comparing || chosen.length < 2;
+  run.onclick = () => compare(open, chosen);
+  const boxes = real.map(provider => {
+    const label = make("label", "", provider.has_key ? "" : "off"), box = Object.assign(make("input"), { type: "checkbox", checked: chosen.includes(provider), disabled: comparing || !provider.has_key });
+    box.onchange = () => { box.checked ? skipped.delete(provider.id) : skipped.add(provider.id); drawPick(); };
+    label.append(box, provider.has_key ? provider.name : `${provider.name}: no key yet`);
+    return label;
+  });
+  $("pick").replaceChildren(...boxes);
+  if (real.some(p => !p.has_key)) {
+    const add = make("button", "Add a key");
+    add.disabled = comparing;
+    add.onclick = () => openKeys().catch(error => say(error.message, "bad"));
+    $("pick").append(add);
+  }
+  $("pick").append(run);
+  if (chosen.length < 2) $("pick").append(make("span", "Pick at least two companies with a saved key."));
+}
+
+function drawRuns(runs) {
+  const list = make("table"), finished = runs.every(run => run.done), head = make("tr");
+  head.append(make("th"), ...runs.map(run => make("th", run.name)));
+  list.append(head);
+  for (const [label, show, { number, best, agree } = {}] of ROWS) {
+    const line = make("tr"), title = make("th", label), numbers = number ? runs.map(run => number(run) ?? null) : [];
+    // Only a complete answer can win, and only when every company is done.
+    const right = runs.map((run, i) => run.answer ? numbers[i] : null).filter(n => n !== null && n !== undefined);
+    const lowest = finished && right.length > 1 ? Math.min(...right) : null, highest = Math.max(...numbers.filter(n => n !== null));
+    if (agree && new Set(runs.filter(run => run.answer).map(show)).size > 1) title.append(make("span", "Different", "tag"));
+    line.append(title, ...runs.map((run, i) => {
+      const cell = make("td", show(run) || (run.done ? "–" : "…"));
+      if (number && numbers[i] !== null) {
+        if (run.answer && numbers[i] === lowest) cell.append(make("span", best, "tag best"));
+        const bar = make("i");
+        bar.style.width = `${Math.max(2, highest ? 100 * numbers[i] / highest : 0)}%`;
+        cell.append(bar);
+      }
+      return cell;
+    }));
+    list.append(line);
+  }
+  const problems = runs.filter(run => run.error).map(run => make("p", `${run.name}: ${run.error}`, "error"));
+  const costs = runs.map(run => run.call?.cost).filter(cost => typeof cost === "number");
+  const total = finished && costs.length ? `Together, about ${dollars(costs.reduce((a, b) => a + b, 0))}. ` : "";
+  $("compare").replaceChildren(...problems, list, make("p", `${total}Costs are estimates from the prices in stats.py. Times change from run to run, so try it more than once. Each company cuts text into tokens its own way, so compare the cost, not the token counts.`));
+}
+
+async function compare(mail, companies) {
+  comparing = true;
+  drawPick();
+  const runs = companies.map(({ id, name }) => ({ id, name, done: false }));
+  drawRuns(runs);
+  await Promise.all(runs.map(async run => {
+    // No key is sent from the page. The program uses the saved one, and the model named in settings.py.
+    try { Object.assign(run, await ask("/api/sort", { email: mail.name, provider: run.id })); }
+    catch (error) { Object.assign(run, { error: error.message, call: error.call }); }
+    run.done = true;
+    drawRuns(runs);
+  }));
+  comparing = false;
+  drawPick();
+}
+
+function openCompare() {
+  if (!comparing) {
+    $("compareAbout").textContent = `“${open.subject}” from ${open.who} goes to each company you pick at the same moment. Each one is a real call that costs a little.`;
+    $("compare").replaceChildren();
+    drawPick();
+  }
+  $("compareDialog").showModal();
+}
+
 // ---------- Start ----------
 
 async function start() {
@@ -383,6 +479,9 @@ async function start() {
   $("tabSort").onclick = () => drawRequests("sort");
   $("tabSteps").onclick = () => drawRequests("steps");
   $("openKeys").onclick = () => openKeys().catch(error => say(error.message, "bad"));
+  $("openCompare").onclick = openCompare;
+  $("closeCompare").onclick = () => $("compareDialog").close();
+  $("keyDialog").onclose = drawPick;  // A new key may let you pick one more company.
   $("closeKeys").onclick = () => $("keyDialog").close();
   $("close").onclick = () => $("dialog").close();
 }
