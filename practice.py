@@ -58,6 +58,23 @@ SCRIPTS = {
         "Hi Lee, I'm sorry six boxes got wet. Six new ones are booked on Truck 7, which is free tomorrow at 9 AM. Please keep the photos.",
         "Hi Lee, I'm sorry six boxes got wet. Please send us the photos, and a person on our team will decide what happens next.",
     ),
+    "03_new_address.txt": (
+        [("look_up_order", {"order_number": "SH-1051"})],
+        "Hi Priya, thank you for telling us. Order SH-1051 is on a truck that leaves at noon today. A person on our team "
+        "needs to confirm the new address, 88 Harbor Road, Building C, before then.",
+        "",
+    ),
+    "04_price_please.txt": (
+        [],  # No tool can give a price, so it asks for none.
+        "Hi Sam, thank you for thinking of us. A person on our team will work out a price. Please tell us where we would "
+        "pick up the 12 crates and how big each one is.",
+        "",
+    ),
+    "05_thank_you.txt": (
+        [("look_up_order", {"order_number": "SH-1029"})],
+        "Hi Maria, thank you for the kind words. We are glad the bookcase arrived early, and we will tell the driver.",
+        "",
+    ),
     "06_two_problems.txt": (
         [("look_up_order", {"order_number": "SH-1047"}),
          ("check_stock", {"item": "forklift parts"}),
@@ -72,13 +89,18 @@ SCRIPTS = {
         "Hello, we could not find an order with the number SH-1060. Please check the number and write to us again.",
         "",
     ),
+    "08_no_number.txt": (
+        [],  # There is no order number to look up.
+        "Hi Chris, happy to check on the chairs. Please send us your order number. It starts with SH.",
+        "",
+    ),
 }
 
 
 def next_step(email_name, turn, said_no):
     """Returns the tools to ask for and the text, like read_step does for a real company."""
     if email_name not in SCRIPTS:
-        raise ValueError("Practice mode can only work emails 01, 02, 06 and 07 step by step. Pick an AI company to work this one.")
+        raise ValueError("Practice mode only knows the eight emails that came with the app. Pick an AI company to work this one.")
     asks, reply_yes, reply_no = SCRIPTS[email_name]
     if turn < len(asks):
         name, details = asks[turn]

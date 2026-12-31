@@ -111,6 +111,21 @@ def send(url, headers, body):
         return json.load(reply)
 
 
+def check_key(provider_id):
+    """See if a saved key works by looking up the model. No email is sent and it costs nothing."""
+    provider, model = PROVIDERS[provider_id], settings.MODELS[provider_id]
+    request = urllib.request.Request(provider.MODELS_URL + model, headers=provider.headers(saved_key(provider.KEY_NAME)))
+    try:
+        with urllib.request.urlopen(request, timeout=20):
+            return {"message": f"This key works, and it can use {model}. This does not check your credit."}
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            raise ValueError(f"The company did not find the model {model} for this key. You can change it in settings.py.")
+        if error.code == 403:
+            raise ValueError("This key may not look up models. It may still work. Sort one email to find out.")
+        raise
+
+
 def sort_email(provider_id, key, model, email_name):
     """Sort one email. Returns the answer and how many tokens it used."""
     email_text = read_inbox()[email_name]
@@ -243,6 +258,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/keys":
                 save_key(PROVIDERS[data["provider"]].KEY_NAME, data["key"])
                 self.reply_json(200, list_keys())
+                return
+            if self.path == "/api/keys/check":
+                self.reply_json(200, check_key(data["provider"]))
                 return
             if data["email"] not in read_inbox():
                 raise ValueError("That email is not in the inbox folder.")

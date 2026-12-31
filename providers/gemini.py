@@ -3,6 +3,7 @@
 NAME = "Gemini (Google)"
 KEY_NAME = "GEMINI_API_KEY"
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models/"  # Add a model name to look it up. This is free.
 
 
 def headers(key):

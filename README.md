@@ -91,6 +91,7 @@ After every call to a real AI, the app shows:
 - **The time.** How long the AI took. Waiting for a person does not count.
 - **The tokens.** A token is a small piece of a word, and you pay for each one. The app shows what was read, what came from the cache, what the AI used for thinking, and what it wrote.
 - **The rest.** The speed, the model that answered and why it stopped.
+- **The full reply.** Open it to see everything the company sent back. This is what a program gets from an API.
 
 A step-by-step job makes several calls, so it ends with a table and a total. An answer that gets cut off still costs money, so the app shows those too. Practice mode makes no calls and costs nothing.
 
@@ -122,7 +123,7 @@ Practice mode needs no key. To see a real AI do the work, bring a key from one c
 
 Then do one of these:
 
-- **Save it in the app.** Press **Keys**, paste your key and press **Save**. You can replace or remove it there too.
+- **Save it in the app.** Press **Keys**, paste your key and press **Save**. Press **Check** to see if it works. The check is free. You can replace or remove the key there too.
 - **Use it once.** Pick a company and paste the key at the top of the page. It is gone when you close or refresh the page.
 
 A saved key goes into a file named `.env` in this folder. Git ignores that file, and the app refuses to save a key if that protection is missing. The file is not encrypted, so do not save a key on a shared computer.
@@ -160,7 +161,7 @@ An API account is usually separate from a chat subscription and has its own bill
 | `tests/` | Checks that run without a key |
 | `GIT_DEMO.md` | A step-by-step tour of Git, using this folder |
 
-In practice mode, the tools really run. Step by step works there for the emails from Dana, Lee, Omar and "Not A Robot".
+In practice mode, the tools really run.
 
 Run the checks with `python3 -m unittest discover tests`.
 

@@ -27,6 +27,7 @@ def timed_call(send, provider, model, request):
         "speed": round(written / seconds) if seconds >= 0.01 else None,  # Tokens written each second
         "stopped": reply.get("stop_reason") or reply.get("status"),
         "cost": cost(model, tokens),
+        "reply": reply,  # Everything the company sent back, so the page can show it
     }
 
 

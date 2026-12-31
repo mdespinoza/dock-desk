@@ -84,7 +84,7 @@ function readMail([name, text]) {
   const from = line("From");
   const mail = { name, from, who: from.split(" <")[0] || name, subject: line("Subject") || "(no subject)", body: from ? rest.join("\n\n") : text,
                  button: make("button"), view: make("div"), log: make("div") };
-  mail.view.append(make("p", "Solve step by step shows the AI and the program working together. Sort gives one quick answer.", "empty"));
+  mail.view.append(make("p", "Solve step by step shows the AI and the program working together. Sort gives one quick answer. Compare sends the email to several companies at once.", "empty"));
   return mail;
 }
 
@@ -144,7 +144,11 @@ function callCard(call, title) {
     tiles("tiles", [["Cost", dollars(call.cost)], ["Time", seconds(call.seconds)], ["Tokens per s", call.speed === null ? "Not known" : call.speed.toLocaleString()]]),
     table(Object.entries(call.tokens).map(([kind, number]) => [KINDS[kind], `${number.toLocaleString()} tokens`])),
     table([["Model", call.model], ["Why it stopped", call.stopped]]));
-  card.append(make("p", call.cost === null ? "To see the cost, add this model's prices to stats.py." : "The cost is an estimate from the prices in stats.py."));
+  const full = make("details"), code = make("pre");
+  // Draw it only when someone opens it.
+  full.ontoggle = () => code.textContent ||= JSON.stringify(call.reply, null, 2);
+  full.append(make("summary", "The company's full reply"), code);
+  card.append(full, make("p", call.cost === null ? "To see the cost, add this model's prices to stats.py." : "The cost is an estimate from the prices in stats.py."));
   return card;
 }
 
@@ -187,15 +191,20 @@ async function sortMail(mail) {
   } catch (error) {
     mail.view.replaceChildren(make("p", error.message, "error"));
     noteCall(mail, error.call, 1);
-    return false;
+    return error.call ? false : "stop";  // No reply at all. The next email would fail the same way.
   }
 }
 
 async function sortMany(chosen) {
   begin(chosen.length > 1 ? "Sorting the inbox" : "Sorting one email");
   let done = 0;
-  for (const mail of chosen) if (await sortMail(mail)) done++;
-  say(`Sorted ${done} of ${chosen.length}`, done === chosen.length ? "done" : "bad");
+  let stopped = false;
+  for (const mail of chosen) {
+    const result = await sortMail(mail);
+    if (result === true) done++;
+    if (stopped = result === "stop") { openMail(mail); break; }
+  }
+  say(`Sorted ${done} of ${chosen.length}${stopped && chosen.length > 1 ? ". Stopped at the first problem." : ""}`, done === chosen.length ? "done" : "bad");
   setBusy(false);
 }
 
@@ -235,6 +244,7 @@ function askPerson({ item, answer, details }) {
 async function solve(mail) {
   begin("Reading the email");
   const list = make("ol"), practice = company().id === "practice", ai = practice ? "Practice script" : "AI", calls = [];
+  const waiting = make("p", "Waiting for the AI…", "empty waiting");
   clear(mail, list);
   note(mail, "program", "Program sends", "The instructions, the email and the list of tools");
   try {
@@ -247,7 +257,9 @@ async function solve(mail) {
         approved = await askPerson(steps[0]);
         say("Working", "busy");
       }
+      if (!steps.length && !practice) mail.view.append(waiting);
       const step = await ask("/api/job/next", { job, approved });
+      waiting.remove();
       count(step);
       state = step.state;
       if (step.who === "ai") {
@@ -271,6 +283,7 @@ async function solve(mail) {
     mail.view.append(callTable(calls));
     say("Reply is ready", "done");
   } catch (error) {
+    waiting.remove();
     list.querySelectorAll("li:not(.done):not(.no)").forEach(item => { item.className = "no"; item.querySelector(".approve")?.remove(); });
     mail.view.append(make("p", error.message, "error"));
     if (error.call) calls.push(error.call);
@@ -321,24 +334,31 @@ const WHERE = { claude: "https://platform.claude.com", openai: "https://platform
 
 function drawKeys({ keys }) {
   $("keyList").replaceChildren(...keys.map(item => {
-    const row = make("form"), name = make("label", item.name), box = make("input"), save = make("button", item.ending ? "Replace" : "Save"), remove = make("button", "Remove");
+    const row = make("form"), name = make("label", item.name), box = make("input"), save = make("button", item.ending ? "Replace" : "Save"), remove = make("button", "Remove"), check = make("button", "Check");
     const state = make("span", item.ending ? `Saved, ends in ${item.ending}` : "No key yet", item.ending ? "state on" : "state");
     Object.assign(box, { type: "password", id: `key-${item.id}`, autocomplete: "off", spellcheck: false, placeholder: item.ending ? "Paste a new key to replace it" : "Paste your key" });
     name.htmlFor = box.id;
-    remove.type = "button";
-    remove.disabled = !item.ending;
+    remove.type = check.type = "button";
+    remove.disabled = check.disabled = !item.ending;
+    const tell = (words, kind) => { row.querySelector(".told")?.remove(); row.append(make("p", words, `told ${kind}`)); };
+    check.onclick = async () => {
+      check.disabled = true;
+      tell("Checking…", "");
+      try { tell((await ask("/api/keys/check", { provider: item.id })).message, "good"); }
+      catch (error) { tell(error.message, "error"); }
+      check.disabled = false;
+    };
     const change = async key => {
-      row.querySelector(".error")?.remove();
       try {
         const result = await ask("/api/keys", { provider: item.id, key });
         for (const one of result.keys) providers.find(p => p.id === one.id).has_key = Boolean(one.ending);
         pickCompany(company());
         drawKeys(result);
-      } catch (error) { row.append(make("p", error.message, "error")); }
+      } catch (error) { tell(error.message, "error"); }
     };
     row.onsubmit = event => { event.preventDefault(); if (box.value.trim()) change(box.value); else box.focus(); };
     remove.onclick = () => change("");
-    row.append(name, state, box, save, remove);
+    row.append(name, state, box, save, check, remove);
     if (item.locked) {
       state.textContent = `Set outside this app, ends in ${item.ending}`;
       box.disabled = save.disabled = remove.disabled = true;
@@ -428,7 +448,7 @@ function drawRuns(runs) {
 async function compare(mail, companies) {
   comparing = true;
   drawPick();
-  const runs = companies.map(({ id, name }) => ({ id, name, done: false }));
+  const runs = mail.runs = companies.map(({ id, name }) => ({ id, name, done: false }));
   drawRuns(runs);
   await Promise.all(runs.map(async run => {
     // No key is sent from the page. The program uses the saved one, and the model named in settings.py.
@@ -445,6 +465,7 @@ function openCompare() {
   if (!comparing) {
     $("compareAbout").textContent = `“${open.subject}” from ${open.who} goes to each company you pick at the same moment. Each one is a real call that costs a little.`;
     $("compare").replaceChildren();
+    if (open.runs) drawRuns(open.runs);  // The last comparison of this email stays until you run it again.
     drawPick();
   }
   $("compareDialog").showModal();

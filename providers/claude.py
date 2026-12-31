@@ -3,6 +3,7 @@
 NAME = "Claude (Anthropic)"
 KEY_NAME = "ANTHROPIC_API_KEY"
 URL = "https://api.anthropic.com/v1/messages"
+MODELS_URL = "https://api.anthropic.com/v1/models/"  # Add a model name to look it up. This is free.
 
 
 def headers(key):

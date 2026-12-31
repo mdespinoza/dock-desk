@@ -4,6 +4,7 @@ import json
 NAME = "OpenAI"
 KEY_NAME = "OPENAI_API_KEY"
 URL = "https://api.openai.com/v1/responses"
+MODELS_URL = "https://api.openai.com/v1/models/"  # Add a model name to look it up. This is free.
 
 
 def headers(key):

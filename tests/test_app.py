@@ -50,6 +50,15 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual((result["answer"], result["tokens_in"], result["tokens_out"]), (ANSWER, 10, 5))
                 self.assertEqual(sum(result["call"]["tokens"].values()), 15)
 
+    def test_a_key_check_sends_no_email(self):
+        for name, provider in PROVIDERS.items():
+            with self.subTest(name), patch.object(app, "saved_key", return_value="saved-key"), \
+                    patch.object(app.urllib.request, "urlopen") as urlopen:
+                self.assertIn("works", app.check_key(name)["message"])
+                request = urlopen.call_args[0][0]
+                self.assertEqual((request.get_method(), request.data), ("GET", None))
+                self.assertNotIn("saved-key", request.full_url)
+
     def test_companies_can_be_compared_with_only_the_saved_keys(self):
         for name in PROVIDERS:  # The Compare screen sends no key and no model.
             with self.subTest(name), patch.object(app, "saved_key", return_value="saved-key"), \
@@ -130,6 +139,7 @@ class StepTests(unittest.TestCase):
                 self.job(name, [{**ASKS[name], **CUT_OFF[name]}]).next()
 
     def test_the_practice_scripts_work(self):
+        self.assertEqual(set(practice.SCRIPTS), set(practice.ANSWERS))
         for name in practice.SCRIPTS:
             for answer in (True, False):
                 with self.subTest(name, answer=answer):
