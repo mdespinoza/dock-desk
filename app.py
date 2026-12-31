@@ -228,13 +228,14 @@ def explain(error):
 # ---------- The web page ----------
 
 def setup():
-    choices = [{"id": "practice", "name": "Practice (no key)", "model": "", "has_key": True}]
+    choices = [{"id": "practice", "name": "Practice (no key)", "model": "", "has_key": True, "price": (0, 0)}]
     for provider_id, provider in PROVIDERS.items():
         choices.append({
             "id": provider_id,
             "name": provider.NAME,
             "model": settings.MODELS[provider_id],
             "has_key": bool(saved_key(provider.KEY_NAME)),
+            "price": settings.PRICES[provider_id],
         })
     return {"providers": choices, "emails": read_inbox(), "style": settings.REPLY_STYLE}
 

@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import app
 import practice
+import settings
 import steps
 import task
 import tools
@@ -180,6 +181,9 @@ class StepTests(unittest.TestCase):
 
 
 class TaskTests(unittest.TestCase):
+    def test_every_company_has_a_price(self):
+        self.assertEqual(set(settings.PRICES), set(PROVIDERS))
+
     def test_practice_answers_have_the_right_shape(self):
         for name in app.read_inbox():
             with self.subTest(name):

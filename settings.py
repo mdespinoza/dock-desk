@@ -16,3 +16,12 @@ MAX_TOKENS = 8000
 
 # The most times one job may go back to the AI. It stops a job from running forever.
 MAX_TURNS = 8
+
+# Dollars for one million tokens: (in, out). Checked on December 30, 2026.
+# Gemini's price is the one that starts on January 1, 2027.
+# If you change a model above, change its price here too.
+PRICES = {
+    "claude": (4.00, 20.00),
+    "openai": (8.00, 40.00),
+    "gemini": (1.50, 7.50),
+}
