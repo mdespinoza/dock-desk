@@ -106,7 +106,7 @@ An AI remembers nothing between calls. So in a conversation about a long handboo
 
 *Practice mode, with costs estimated from the price list.*
 
-Press **Caching**. It opens on the **Practice** tab, and nothing runs until you press **Ask them**. Without caching, Otto carries the handbook and everything said so far, so the pile grows with every question. With caching, Otto carries the handbook once, and then only what is new. The chart shows the total cost and where caching starts to pay off. Press **One question at a time** to go slowly, or **20** or **100** to see the gap grow in a longer conversation.
+Press **Caching**. It opens on the **Practice** tab, and nothing runs until you press **Ask them**. Without caching, Otto carries the handbook and everything said so far, so a new book lands on the pile after every question. With caching, Otto leaves everything with the AI, swims back with nothing, and then carries only what is new. The chart shows the total cost and where caching starts to pay off. Press **One question at a time** to go slowly, or **20** or **100** to see the gap grow in a longer conversation.
 
 The Practice tab makes no calls. It uses Claude's prices and answers written ahead of time. The other tabs are for the real companies. With a saved key, **Ask them** makes five real calls, and you can watch the tokens move from "saved" to "read". Without a key, you see an estimate from the price list. The app sends each question once. "Without caching" is the cost of those same tokens at the normal price, so nothing else can change the result.
 

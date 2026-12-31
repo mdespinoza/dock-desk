@@ -11,10 +11,14 @@ const PROPS = {
   slip: `<path d="M-6.5 -14h13v14h-13z" fill="#f4f5f7"/><path d="M-3.5 -10h7M-3.5 -7h7M-3.5 -4h4" stroke="#6c7482" stroke-width="1.4"/>`,
   clam: `<g class="clam"><path d="M-7 -4c0-6 14-6 14 0z" fill="#c9d2de"/><path d="M-7 -4c0 5 14 5 14 0z" fill="#8f9bab"/></g>`,
 };
-// The whole conversation so far: the handbook, then a question and an answer for each turn.
-for (let turns = 0; turns <= 5; turns++) {
-  const sheets = Array.from({ length: 2 * turns }, (_, i) => `<rect x="${-15 + (i * 5) % 4}" y="${-21 - 4 * i}" width="28" height="3.6" rx="1" fill="${i % 2 ? "#ffb84d" : "#f4f5f7"}" transform="rotate(${[-2, 3, -4, 2][i % 4]} 0 ${-19 - 4 * i})"/>`);
-  PROPS[`pile${turns}`] = PROPS.book + sheets.join("");
+// The whole conversation so far: the handbook, then one more book for each question and answer.
+const COVERS = ["#4ad295", "#ffb84d", "#c79bff", "#ff7a6b", "#7fd6e8"];
+for (let turns = 0; turns <= COVERS.length; turns++) {
+  const books = COVERS.slice(0, turns).map((color, i) => {
+    const left = [-13, -15, -12, -14, -13][i], top = -25 - 8 * i;
+    return `<g class="${i === turns - 1 ? "new" : ""}"><rect x="${left}" y="${top}" width="27" height="7.6" rx="1.4" fill="${color}"/><path d="M${left + 3} ${top + 4.6}h24v2h-24z" fill="#f4f5f7"/></g>`;
+  });
+  PROPS[`pile${turns}`] = PROPS.book + books.join("");
 }
 // These go on Otto's head.
 const HATS = {
@@ -79,6 +83,7 @@ function makeOtto(size = 36) {
   show("");
 
   otto.hold = name => {
+    if (name && name === held) return;  // Already in hand
     held = name;
     otto.querySelectorAll(".prop").forEach(place => { place.innerHTML = PROPS[name] || ""; });
     otto.querySelectorAll(".hat").forEach(place => { place.innerHTML = HATS[name] || HATS[SEASON] || ""; });

@@ -723,19 +723,24 @@ async function tellOne() {
   await pause(1350);
   if (gone()) return;
   asked++;
-  walks.without.walker.hold(`pile${asked}`);  // The answer joins the pile
-  walks.with.walker.hold("slip");
+  const kept = cached(row) || cached(rows[asked]);
+  walks.with.walker.hold(kept ? "" : `pile${asked - 1}`);  // The AI kept it all, so Otto swims back with nothing
   drawCaching();
   if (light) walks.with.shelf.classList.add("used");
   await pause(350);
   if (gone()) return;
   both.forEach(walker => walker.go(0, 0.6));
   await pause(650);
+  if (gone()) return;
+  // Back on the left, this question and its answer land on the pile as a new book.
+  walks.without.walker.hold(`pile${asked}`);
+  if (!kept) walks.with.walker.hold(`pile${asked}`);
+  await pause(550);
 }
 
 function restWalkers(finished) {
-  for (const { walker } of Object.values(walks)) { walker.hold(""); walker.go(0, 0); walker.feel(""); }
-  if (asked) { walks.without.walker.hold(`pile${asked}`); walks.without.walker.feel("busy"); }  // Still floating under the pile
+  for (const [kind, { walker }] of Object.entries(walks)) { walker.hold(kind === "without" && asked ? `pile${asked}` : ""); walker.go(0, 0); walker.feel(""); }
+  if (asked) walks.without.walker.feel("busy");  // Still floating under the pile
   if (finished && addUp(rowsNow(), "with") < addUp(rowsNow(), "without")) {
     walks.with.walker.feel("done");
     walks.without.walker.say("So heavy…", 4000);
