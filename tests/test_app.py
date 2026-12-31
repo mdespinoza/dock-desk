@@ -2,6 +2,7 @@
 
 Run them with:   python3 -m unittest discover tests
 """
+import io
 import json
 import os
 import sys
@@ -188,6 +189,16 @@ class TaskTests(unittest.TestCase):
             with self.subTest(wrong), self.assertRaises(ValueError):
                 task.check_answer(wrong)
 
+
+
+class ErrorTests(unittest.TestCase):
+    def test_a_workspace_with_no_tokens_is_explained(self):
+        reply = {"error": {"message": "This request would exceed the rate limit you configured in workspace Demo of 0 input tokens per minute."}}
+        error = app.urllib.error.HTTPError("", 429, "", {}, io.BytesIO(json.dumps(reply).encode()))
+        self.assertIn("limited to 0 tokens a minute", app.explain(error))
+        reply["error"]["message"] = "This would exceed the rate limit of 50 input tokens per minute."
+        error = app.urllib.error.HTTPError("", 429, "", {}, io.BytesIO(json.dumps(reply).encode()))
+        self.assertIn("Too many requests", app.explain(error))
 
 
 class KeyTests(unittest.TestCase):

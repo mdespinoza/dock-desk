@@ -6,8 +6,10 @@ KEY_NAME = "OPENAI_API_KEY"
 URL = "https://api.openai.com/v1/responses"
 MODELS_URL = "https://api.openai.com/v1/models/"  # Add a model name to look it up. This is free.
 PAYS_TO_SAVE = True
-CACHE_NOTE = ("It is on by default. This example marks what to keep, with prompt_cache_breakpoint. It is kept for 30 minutes. "
-              "Saving it costs 25% more than reading it normally. Reading it back costs 95% less.")
+CACHE_FACTS = {"How to turn it on": "On by default. This example marks the text.",
+               "How long it is kept": "30 minutes",
+               "Saving it": "25% more, once",
+               "Reading it again": "95% less"}
 
 
 def headers(key):

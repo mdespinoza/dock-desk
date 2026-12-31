@@ -8,6 +8,7 @@ It needs Python 3.9 or newer and nothing else.
 import json
 import os
 import re
+import re
 import ssl
 import sys
 import urllib.error
@@ -206,6 +207,9 @@ def explain(error):
             detail = detail["error"]["message"]
         except (ValueError, KeyError, TypeError, IndexError):
             detail = ""
+        if re.search(r"\b0 \S+ tokens per minute", detail):
+            return ("This key works, but its workspace is limited to 0 tokens a minute, so every call is refused. "
+                    "On the company's site, raise that workspace's limit, or make a key in another workspace. (error 429)")
         return f"{hints.get(error.code, 'The company had a problem. Try again.')} (error {error.code}) {detail}".strip()
     if isinstance(error, urllib.error.URLError):
         if isinstance(error.reason, ssl.SSLCertVerificationError):

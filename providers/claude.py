@@ -5,8 +5,10 @@ KEY_NAME = "ANTHROPIC_API_KEY"
 URL = "https://api.anthropic.com/v1/messages"
 MODELS_URL = "https://api.anthropic.com/v1/models/"  # Add a model name to look it up. This is free.
 PAYS_TO_SAVE = True
-CACHE_NOTE = ("You mark what to keep, with cache_control. It is kept for 5 minutes, and each use starts the clock again. "
-              "Saving it costs 25% more than reading it normally. Reading it back costs 95% less.")
+CACHE_FACTS = {"How to turn it on": "Mark the text with cache_control",
+               "How long it is kept": "5 minutes after each use",
+               "Saving it": "25% more, once",
+               "Reading it again": "95% less"}
 
 
 def headers(key):

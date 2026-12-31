@@ -58,5 +58,5 @@ def estimate():
             else:
                 tokens["input"] += long
             rows.append({"question": words, **compare(model, tokens)})
-        result.append({"id": provider_id, "name": provider.NAME, "model": model, "note": provider.CACHE_NOTE, "rows": rows})
+        result.append({"id": provider_id, "name": provider.NAME, "model": model, "facts": provider.CACHE_FACTS, "rows": rows})
     return {"companies": result, "words": len(instructions().split())}

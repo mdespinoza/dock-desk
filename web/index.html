@@ -54,10 +54,11 @@
 <footer><span id="dot"></span><span id="status" role="status"></span><span id="usage"></span></footer>
 
 <dialog id="welcome">
+  <div class="lane" id="hello"></div>
   <h2>Welcome to Dock Desk</h2>
   <p>A small shipping inbox that shows how a program works with an AI. How do you want to start?</p>
   <div class="ways">
-    <button id="startPractice"><strong>Practice mode</strong><span>No key and no cost. The answers were written ahead of time.</span></button>
+    <button id="startPractice" autofocus><strong>Practice mode</strong><span>No key and no cost. The answers were written ahead of time.</span></button>
     <button id="startKeys"><strong>Use my API keys</strong><span id="startKeysAbout"></span></button>
   </div>
   <p class="small">You can switch at any time in the menu under the email.</p>
@@ -74,6 +75,7 @@
   <div class="bar"><h2>Same email, side by side</h2><button id="closeCompare">Close</button></div>
   <p id="compareAbout"></p>
   <div id="pick"></div>
+  <div id="race"></div>
   <div id="compare"></div>
 </dialog>
 
@@ -91,7 +93,25 @@
 <dialog id="cachingDialog">
   <div class="bar"><h2>What caching saves</h2><div class="tabs" id="cachingTabs"></div><button id="closeCaching">Close</button></div>
   <p id="cachingAbout"></p>
-  <div id="caching"></div>
+  <div class="headline">
+    <strong id="cachingResult"></strong>
+    <div><span id="cachingWords"></span><small id="cachingSource"></small></div>
+    <button id="cachingKey">Add a key</button><button id="askReal" class="go"></button>
+  </div>
+  <p id="cachingError" class="error" hidden></p>
+  <div class="story">
+    <div class="stage">
+      <div class="run" id="runWithout"></div>
+      <div class="run" id="runWith"></div>
+      <div class="controls"><button id="playCaching">Play</button><button id="nextCaching">Next question</button><p id="askedNow"></p></div>
+    </div>
+    <div class="chart">
+      <div class="usehead"><h3 id="chartTitle"></h3><div class="tabs" id="chartRange"></div></div>
+      <div id="costChart"></div>
+    </div>
+  </div>
+  <div class="facts" id="cachingFacts"></div>
+  <details id="cachingDetails"><summary>See the numbers for each question</summary><div id="cachingTable"></div></details>
 </dialog>
 
 <dialog id="dialog">

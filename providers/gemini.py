@@ -5,8 +5,10 @@ KEY_NAME = "GEMINI_API_KEY"
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models/"  # Add a model name to look it up. This is free.
 PAYS_TO_SAVE = False
-CACHE_NOTE = ("It is automatic. You cannot mark what to keep, and Google does not promise that it will find it again. "
-              "Saving it costs nothing extra. Reading it back costs 90% less. Real calls may show no savings at all.")
+CACHE_FACTS = {"How to turn it on": "Automatic. You cannot mark the text.",
+               "How long it is kept": "Not stated. Real calls may miss it and save nothing.",
+               "Saving it": "No extra charge",
+               "Reading it again": "90% less"}
 
 
 def headers(key):

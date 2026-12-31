@@ -102,11 +102,13 @@ A step-by-step job makes several calls, so it ends with a table and a total. An 
 
 An AI remembers nothing between calls. If five questions need the same long handbook, the program sends the handbook five times and pays for it five times. With **caching**, the company keeps the handbook ready for a few minutes and charges much less to read it again.
 
-<p><img src="docs/caching.png" width="100%" alt="The Caching screen. Five questions about the same handbook cost 67 percent less with caching. The first question costs more, and every later one costs far less."></p>
+<p><img src="docs/caching.png" width="100%" alt="The Caching screen. Pip the penguin carries the whole handbook for every question without caching, and only once with it. A chart shows the total cost, and caching is cheaper from question 2. Five questions cost 67 percent less."></p>
 
 *An estimate from the price list.*
 
-Press **Caching** to see it. Without a key, the app works out an estimate from the price list. With a saved key, press **Ask all five for real** and watch the tokens move from "saved" to "read". The app sends each question once. "Without caching" is the cost of those same tokens at the normal price, so nothing else can change the result.
+Press **Caching** and watch Pip carry the handbook to the AI. Without caching, Pip carries all of it for every question. With caching, Pip carries it once, and then only the question. The chart shows the total cost and where caching starts to pay off. Press **Next question** to go one step at a time.
+
+Without a key, the app works out an estimate from the price list. With a saved key, press **Ask all five for real** and watch the tokens move from "saved" to "read". The app sends each question once. "Without caching" is the cost of those same tokens at the normal price, so nothing else can change the result.
 
 | | Claude | OpenAI | Gemini |
 |---|---|---|---|
@@ -196,7 +198,7 @@ An API account is usually separate from a chat subscription and has its own bill
 | `practice.py` | The answers for practice mode, written ahead of time |
 | `inbox/` | The made-up emails. Add your own `.txt` file and refresh the page. |
 | `app.py` | Runs the page and sends the requests |
-| `web/` | The page you see. `page.js` runs the buttons, `style.css` sets the look, and `penguin.js` is Pip, who dances when a job is done. Click Pip for a trick. |
+| `web/` | The page you see. `page.js` runs the buttons, `style.css` sets the look, and `penguin.js` is Pip, the penguin who helps out. Click Pip for a trick. |
 | `docs/` | The moving pictures in this README |
 | `tests/` | Checks that run without a key |
 | `GIT_DEMO.md` | A step-by-step tour of Git, using this folder |
