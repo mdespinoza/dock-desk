@@ -33,6 +33,7 @@ On Windows, type `python app.py`. A page opens in your browser. Choose **Practic
 | **AI agents** | Say **No** when the program asks, and watch the reply change | [Who does what](#who-does-what) |
 | **Cost** | Use a real key, and read what each call used: cost, time, speed and kinds of tokens | [What a call costs](#what-a-call-costs) |
 | **Caching** | Press **Caching** and see what five questions about one handbook cost, with and without it | [What caching saves](#what-caching-saves) |
+| **Tokens** | Press **Usage** and see what is using the most | [Where the tokens go](#where-the-tokens-go) |
 | **Choosing an AI** | Press **Compare companies** and run one email on two or three at once | [Compare the companies](#compare-the-companies) |
 | **Git** | Settle three conflicts between teammates | [The team and its branches](#the-team-and-its-branches) |
 
@@ -121,6 +122,14 @@ Three things to notice:
 - **One question alone costs more** with Claude or OpenAI, because you pay extra to save the text. Caching pays off from the second question.
 - **The part that stays the same goes first.** The cache works only up to the first word that is different, so the question comes after the handbook.
 - **Gemini may show no savings.** Google decides when to use its cache. In late 2026, users reported that this model often missed it when separate questions shared the same text, and Google said it was working on a fix.
+
+## Where the tokens go
+
+**Usage**, at the top of the page, fills like a loading bar as you make real calls. Set a token budget, then see which kinds of tokens you use and which emails, jobs or companies use the most. The bar turns amber at 75% and red at 100%. It is a warning only and does not stop a call.
+
+<p><img src="docs/usage.png" width="100%" alt="The Usage screen: a bar for the token budget, a bar for each kind of token, and a ranked list of the emails that used the most."></p>
+
+Practice mode makes no calls, so it uses no tokens. Press **Show an example** to see the screen with made-up numbers.
 
 ## Compare the companies
 

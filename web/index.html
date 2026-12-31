@@ -10,6 +10,7 @@
 <body>
 <header>
   <h1>Dock Desk</h1>
+  <button id="openUsage">Usage <i class="meter"><i id="miniBar"></i></i><span id="miniShare">0%</span></button>
   <button id="openCaching">Caching</button>
   <button id="openKeys">Keys</button>
 </header>
@@ -73,6 +74,11 @@
   <p id="compareAbout"></p>
   <div id="pick"></div>
   <div id="compare"></div>
+</dialog>
+
+<dialog id="usageDialog">
+  <div class="bar"><h2>Token usage</h2><button id="exampleUsage">Show an example</button><button id="clearUsage">Start over</button><button id="closeUsage">Close</button></div>
+  <div id="usageBody"></div>
 </dialog>
 
 <dialog id="cachingDialog">

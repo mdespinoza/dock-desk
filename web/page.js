@@ -36,7 +36,7 @@ function pickCompany(provider) {
 }
 
 function setBusy(value) {
-  document.querySelectorAll("header button, .who select, .who input, #all, .actions button").forEach(b => b.disabled = value);
+  document.querySelectorAll("header button:not(#openUsage), .who select, .who input, #all, .actions button").forEach(b => b.disabled = value);
 }
 
 // ---------- The line at the bottom ----------
@@ -182,6 +182,7 @@ async function sortMail(mail) {
     count(result);
     const a = mail.answer = result.answer;
     if (result.call) mail.cost = result.call.cost;
+    record(result.call, company().id, "Sort", mail.subject);
     note(mail, "ai", company().id === "practice" ? "Practice answer comes back" : "AI answers", a);
     mail.view.replaceChildren(
       table([["Topic", capital(a.category)], ["Order", a.order_number || "None given"], ["Urgent today", a.urgent ? make("span", "Yes", "pill") : "No"], ["Summary", a.summary]]),
@@ -193,6 +194,7 @@ async function sortMail(mail) {
   } catch (error) {
     mail.view.replaceChildren(make("p", error.message, "error"));
     noteCall(mail, error.call, 1);
+    record(error.call, company().id, "Sort", mail.subject);
     if (error.call) mail.cost = error.call.cost;
     return error.call ? false : "stop";  // No reply at all. The next email would fail the same way.
   }
@@ -269,6 +271,7 @@ async function solve(mail) {
       if (step.who === "ai") {
         if (step.call) calls.push(step.call);
         noteCall(mail, step.call, calls.length);
+        record(step.call, company().id, "Solve step by step", mail.subject);
         for (const call of step.calls) note(mail, "ai", `${ai} asks for a tool`, { tool: call.tool, ...call.details });
         steps = step.calls.map(call => addStep(list, call));
         if (steps.length) say(plain(steps[0].tool), "busy");
@@ -292,6 +295,7 @@ async function solve(mail) {
     mail.view.append(make("p", error.message, "error"));
     if (error.call) calls.push(error.call);
     noteCall(mail, error.call, calls.length);
+    record(error.call, company().id, "Solve step by step", mail.subject);
     if (calls.length) mail.view.append(callTable(calls));
     say("Stopped. A person should look at this one.", "bad");
   }
@@ -459,6 +463,7 @@ async function compare(mail, companies) {
     // No key is sent from the page. The program uses the saved one, and the model named in settings.py.
     try { Object.assign(run, await ask("/api/sort", { email: mail.name, provider: run.id })); }
     catch (error) { Object.assign(run, { error: error.message, call: error.call }); }
+    record(run.call, run.id, "Compare companies", mail.subject);
     run.done = true;
     drawRuns(runs);
   }));
@@ -546,12 +551,114 @@ async function runCaching(one) {
   try {
     // One at a time. The first call has to save the handbook before the others can read it.
     for (let number = 0; number < one.rows.length; number++) {
-      one.real.rows.push(await ask("/api/caching", { provider: one.id, number }));
+      const row = await ask("/api/caching", { provider: one.id, number });
+      record({ tokens: row.tokens, cost: row.with }, one.id, "Caching", "The handbook questions");
+      one.real.rows.push(row);
       drawCaching();
     }
-  } catch (error) { one.real.error = error.message; }
+  } catch (error) {
+    record(error.call, one.id, "Caching", "The handbook questions");
+    one.real.error = error.message;
+  }
   one.real.busy = false;
   drawCaching();
+}
+
+// ---------- Usage: a token budget, the kinds of tokens, and what is using the most ----------
+
+const total = tokens => Object.values(tokens).reduce((a, b) => a + b, 0);
+const recall = (store, name, otherwise) => { try { return JSON.parse(store.getItem(name)) ?? otherwise; } catch { return otherwise; } };
+const ledger = recall(sessionStorage, "calls", []);  // Every real call since you opened this tab
+let budget = recall(localStorage, "budget", 50000), group = "email", showExample = false;
+
+// Made-up numbers, so a class can read this screen without a key.
+const EXAMPLE = [
+  ["claude", "Solve step by step", "Where is my water??", { input: 6900, thinking: 640, output: 810 }, 0.0566],
+  ["openai", "Compare companies", "Some boxes got wet", { input: 790, thinking: 410, output: 170 }, 0.0295],
+  ["claude", "Compare companies", "Some boxes got wet", { input: 830, thinking: 120, output: 190 }, 0.0095],
+  ["gemini", "Compare companies", "Some boxes got wet", { input: 760, thinking: 520, output: 160 }, 0.0062],
+  ["claude", "Caching", "The handbook questions", { input: 100, cache_write: 3900, cache_read: 15600, output: 300 }, 0.0290],
+  ["openai", "Sort", "Bent part and a missing box", { input: 810, thinking: 260, output: 180 }, 0.0241],
+].map(([who, job, email, tokens, cost]) => ({ who, job, email, tokens, cost }));
+
+function record(call, who, job, email) {
+  if (!call) return;  // Practice mode makes no calls.
+  ledger.push({ who, job, email, tokens: call.tokens, cost: call.cost });
+  sessionStorage.setItem("calls", JSON.stringify(ledger));
+  drawMini();
+  if ($("usageDialog").open) drawUsage();
+}
+
+const level = share => share >= 1 ? "over" : share >= 0.75 ? "near" : "";
+const percent = share => share > 0 && share < 0.01 ? "Under 1%" : `${Math.round(100 * share)}%`;
+
+function meter(share, kind = "") {
+  const bar = make("i"), track = make("i", "", `meter ${kind}`);
+  bar.style.width = `${share ? Math.min(100, Math.max(1, 100 * share)) : 0}%`;
+  track.append(bar);
+  return track;
+}
+
+function drawMini() {
+  const share = ledger.reduce((sum, call) => sum + total(call.tokens), 0) / budget;
+  $("miniBar").style.width = `${Math.min(100, 100 * share)}%`;
+  $("miniBar").parentNode.className = `meter ${level(share)}`;
+  $("miniShare").textContent = percent(share).replace("Under ", "<");
+}
+
+function drawUsage() {
+  const list = showExample ? EXAMPLE : ledger, all = list.reduce((sum, call) => sum + total(call.tokens), 0), share = all / budget;
+  const line = (name, words, bar) => wrap("useline", make("span", name), make("span", words, "soft"), bar);
+  $("exampleUsage").textContent = showExample ? "Show my usage" : "Show an example";
+  $("clearUsage").disabled = showExample || !ledger.length;
+
+  // The loading bar: how much of your budget is gone
+  const box = Object.assign(make("input"), { type: "number", min: 1000, step: 1000, value: budget, id: "budget" });
+  box.onchange = () => {
+    budget = Math.max(1000, Math.round(Number(box.value)) || 50000);
+    localStorage.setItem("budget", budget);
+    drawMini();
+    drawUsage();
+  };
+  const label = make("label", "Token budget");
+  label.htmlFor = "budget";
+  const costs = list.map(call => call.cost), cost = costs.includes(null) ? null : costs.reduce((a, b) => a + b, 0);
+  const left = share >= 1 ? `${(all - budget).toLocaleString()} over budget` : `${(budget - all).toLocaleString()} left`;
+  const top = wrap("usepart", wrap("budget", label, box, make("strong", percent(share))), meter(share, `big ${level(share)}`),
+    make("p", `${all.toLocaleString()} tokens used, ${left}. ${list.length} ${list.length === 1 ? "call" : "calls"}${list.length ? `, about ${dollars(cost)}` : ""}.`));
+  const parts = [top];
+  if (showExample) parts.unshift(make("p", "These are made-up numbers, to show how this screen reads.", "madeup"));
+
+  if (!all) {
+    parts.push(wrap("usepart", make("p", "Nothing used yet. Practice mode makes no calls to an AI, so it uses no tokens. With a key, every call is added here.")));
+    return $("usageBody").replaceChildren(...parts);
+  }
+
+  parts.push(wrap("usepart", wrap("usehead", make("h3", "Kinds of tokens"), make("span", `share of ${all.toLocaleString()} tokens`)),
+    ...Object.entries(KINDS).map(([kind, name]) => {
+      const number = list.reduce((sum, call) => sum + (call.tokens[kind] || 0), 0);
+      return line(name, `${number.toLocaleString()} · ${percent(number / all)}`, meter(number / all));
+    })));
+
+  const tabs = wrap("tabs", ...[["email", "Emails"], ["job", "Jobs"], ["who", "Companies"]].map(([id, name]) => {
+    const tab = make("button", name);
+    tab.setAttribute("aria-pressed", id === group);
+    tab.onclick = () => { group = id; drawUsage(); };
+    return tab;
+  }));
+  const sums = {};
+  for (const call of list) sums[call[group]] = (sums[call[group]] || 0) + total(call.tokens);
+  const named = name => group === "who" ? providers.find(p => p.id === name)?.name || name : name;
+  parts.push(wrap("usepart", wrap("usehead", make("h3", "Using the most"), tabs),
+    ...Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([name, number]) => line(named(name), `${number.toLocaleString()} · ${percent(number / all)}`, meter(number / all)))));
+  parts.push(make("p", "This counts real calls since you opened this tab. The budget is only a warning and does not stop a call. Costs are estimates from the prices in stats.py.", "usenote"));
+  $("usageBody").replaceChildren(...parts);
+}
+
+function openUsage() {
+  showExample = false;
+  drawUsage();
+  $("usageDialog").showModal();
 }
 
 // ---------- The welcome window: practice mode, or your own keys ----------
@@ -616,6 +723,11 @@ async function start() {
   window.onfocus = checkCode;  // You may have just come back from the terminal.
   checkCode();
   welcome();
+  drawMini();
+  $("openUsage").onclick = openUsage;
+  $("closeUsage").onclick = () => $("usageDialog").close();
+  $("exampleUsage").onclick = () => { showExample = !showExample; drawUsage(); };
+  $("clearUsage").onclick = () => { ledger.length = 0; sessionStorage.removeItem("calls"); drawMini(); drawUsage(); };
   $("tabCaching").onclick = () => drawRequests("caching");
   $("openCaching").onclick = () => openCaching().catch(error => say(error.message, "bad"));
   $("closeCaching").onclick = () => $("cachingDialog").close();
