@@ -52,14 +52,19 @@ def read_usage(reply):
     }
 
 
-# ---------- A long text that many questions share ----------
+# ---------- A conversation about a long text ----------
 
-def build_question(key, model, instructions, question, max_tokens):
+def build_question(key, model, instructions, said, max_tokens):
+    # "said" takes turns: question, answer, question. The last one is the new question.
+    # Two marks: one after the handbook, and one after the new question. Claude saves everything up to a mark.
+    keep = {"cache_control": {"type": "ephemeral"}}
+    messages = [{"role": "assistant" if i % 2 else "user", "content": words} for i, words in enumerate(said)]
+    messages[-1]["content"] = [{"type": "text", "text": said[-1], **keep}]
     body = {
         "model": model,
         "max_tokens": max_tokens,
-        "system": [{"type": "text", "text": instructions, "cache_control": {"type": "ephemeral"}}],
-        "messages": [{"role": "user", "content": question}],
+        "system": [{"type": "text", "text": instructions, **keep}],
+        "messages": messages,
     }
     return URL, headers(key), body
 

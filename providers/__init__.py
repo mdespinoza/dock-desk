@@ -5,6 +5,9 @@ For one question and one answer:
     read_reply      Where does this company put the answer?
     read_usage      How does it count the tokens we pay for?
 
+For a long text and a conversation about it:
+    build_question  How do we send what was said so far, and turn on caching?
+
 For work that takes several steps:
     start           How does a conversation begin?
     build_step      How do we send the conversation so far, and the list of tools?

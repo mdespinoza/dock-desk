@@ -580,39 +580,47 @@ function openCompare() {
   $("compareDialog").showModal();
 }
 
-// ---------- Caching: five questions about one long handbook ----------
+// ---------- Caching: a conversation about one long handbook ----------
 
 let example = null, shown = null, asked = 0, story = 0, range = 5;  // "asked" is how many questions have been answered so far
 const walks = {};  // The two lines that Otto swims: with caching and without
 const rowsNow = () => shown.real ? shown.real.rows : shown.rows;
+const hasKey = one => Boolean(providers.find(p => p.id === one.id && p.id !== "practice")?.has_key);
 const cached = row => (row?.tokens.cache_read || 0) + (row?.tokens.cache_write || 0) > 0;
 const addUp = (rows, kind) => rows.some(row => row[kind] === null) ? null : rows.reduce((sum, row) => sum + row[kind], 0);
 
 async function openCaching() {
   example ??= await ask("/api/caching");
   if (!shown) {
-    shown = example.companies.find(c => c.id === company().id) || example.companies[0];
+    shown = example.companies[0];  // Practice
     for (const [kind, id, title] of [["without", "runWithout", "Without caching"], ["with", "runWith", "With caching"]]) {
-      const walker = makeOtto(50), cost = make("strong"), shelf = wrap("ai", make("b"), make("small"), make("i"));
+      const walker = makeOtto(50), cost = make("strong"), sent = make("small"), shelf = wrap("ai", make("b"), make("small"), make("i"));
       walker.go(0, 0);
-      walks[kind] = { walker, cost, shelf };
-      $(id).append(wrap("runhead", make("span", title), cost), wrap("road", wrap("lane", walker), shelf));
+      walks[kind] = { walker, cost, sent, shelf };
+      $(id).append(wrap("runhead", make("span", title), sent, cost), wrap("road", wrap("lane", walker), shelf));
     }
   }
-  $("cachingAbout").textContent = `An AI remembers nothing between calls, so our ${example.words.toLocaleString()}-word handbook has to go along with every question. With caching, the company keeps it ready, and Otto only has to carry the question.`;
+  $("cachingAbout").textContent = `An AI remembers nothing between calls, so our ${example.words.toLocaleString()}-word handbook and everything said so far go along with every question. With caching, the company keeps all that ready, and Otto only has to carry what is new.`;
   $("cachingDialog").showModal();
-  if (shown.real?.busy) return drawCaching();
-  asked = rowsNow().length;
-  if (still) drawCaching();
-  else playStory();
+  if (!shown.real?.busy) showTab(shown);
+  drawCaching();
+}
+
+// Nothing runs until you press Ask them. Real answers stay on their tab.
+function showTab(one) {
+  stopStory();
+  shown = one;
+  asked = one.real ? one.real.rows.length : 0;
+  restWalkers(false);
+  drawCaching();
 }
 
 function drawCaching() {
-  const real = shown.real, rows = rowsNow(), busy = example.companies.some(c => c.real?.busy), name = shown.name.split(" ")[0];
+  const real = shown.real, rows = rowsNow(), busy = example.companies.some(c => c.real?.busy), practice = shown.id === "practice", name = practice ? "The AI" : shown.name.split(" ")[0], has = hasKey(shown);
   $("cachingTabs").replaceChildren(...example.companies.map(c => {
     const tab = make("button", c.name.split(" ")[0]);
     tab.setAttribute("aria-pressed", c === shown);
-    tab.onclick = () => { stopStory(); shown = c; asked = rowsNow().length; drawCaching(); };
+    tab.onclick = () => showTab(c);
     return tab;
   }));
 
@@ -621,28 +629,32 @@ function drawCaching() {
   const change = without ? Math.round(100 * (paid / without - 1)) : 0, questions = asked === 1 ? "1 question" : `${asked} questions`;
   $("cachingResult").textContent = !asked ? "Ready" : paid === null ? "Not known" : change < 0 ? `${-change}% less` : change > 0 ? `${change}% more` : "No savings yet";
   $("cachingResult").className = change < 0 ? "good" : change > 0 ? "more" : "";
-  $("cachingWords").textContent = !asked ? "Watch what each question costs." : paid === null ? "Add this model's prices to stats.py to see the cost." : `${questions}: ${dollars(paid)} with caching, ${dollars(without)} without.`;
-  $("cachingSource").textContent = real ? `Real calls to ${shown.model}. “Without” is the same calls at the normal price.` : `An estimate from the price list for ${shown.model}. No call was made.`;
-  const has = providers.find(p => p.id === shown.id).has_key;
-  $("cachingKey").hidden = has;
-  $("askReal").hidden = !has;
-  $("askReal").disabled = busy;
-  $("askReal").textContent = real?.busy ? "Asking…" : real ? "Ask them again" : "Ask all five for real";
+  $("cachingWords").textContent = !asked ? `Five questions, one conversation. ${practice ? "Practice is free." : has ? `This makes five real calls to ${name}.` : `Add a key to ask ${name} for real, or see an estimate.`}` : paid === null ? "Add this model's prices to stats.py to see the cost." : `${questions}: ${dollars(paid)} with caching, ${dollars(without)} without.`;
+  $("cachingSource").textContent = real ? `Real calls to ${shown.model}. “Without” is the same calls at the normal price.` : has ? `Uses your saved key and ${shown.model}. The price list says about ${dollars(addUp(shown.rows, "with"))}.` : practice ? "Uses Claude's prices and answers written ahead of time. No call is made." : `An estimate from the price list for ${shown.model}. No call is made.`;
+  $("cachingKey").hidden = has || practice;
+  $("askThem").disabled = has ? busy : Boolean(story);
+  $("askThem").textContent = real?.busy || story && !real ? "Asking…" : asked === rows.length || real ? "Ask them again" : "Ask them";
   $("cachingError").hidden = !real?.error;
   $("cachingError").textContent = real?.error || "";
 
   // The two lines
   for (const [kind, sum] of [["without", without], ["with", paid]]) {
-    const { cost, shelf } = walks[kind], full = kind === "with" && asked > 0 && (cached(rows[asked - 1]) || cached(rows[asked]));
+    const { cost, sent, shelf } = walks[kind], full = kind === "with" && asked > 0 && (cached(rows[asked - 1]) || cached(rows[asked]));
     cost.textContent = asked ? dollars(sum) : "$0";
+    const read = asked && rows[asked - 1].tokens, fresh = read && read.input + (read.cache_write || 0);
+    sent.textContent = !read ? "" : kind === "without" ? `Question ${asked} sends ${(fresh + (read.cache_read || 0)).toLocaleString()} tokens` : `Only ${fresh.toLocaleString()} are new`;
+    if (kind === "with" && !(read.cache_read > 0)) sent.textContent = read ? "Sends all of it too" : "";
     shelf.className = `ai ${full ? "full" : ""}`;
     shelf.children[0].textContent = name;
-    shelf.children[1].textContent = full ? "Handbook kept" : asked ? "Nothing kept" : "";
+    shelf.children[1].textContent = full ? "All of it kept" : asked ? "Nothing kept" : "";
   }
   const now = rows[asked - 1];
-  $("askedNow").replaceChildren(...(now ? [make("b", `Question ${asked} of ${shown.rows.length}: ${now.question}`), ` ${now.answer || ""}`] : [real?.busy ? "Waiting for the first answer…" : "Press Play, or go one question at a time."]));
-  $("playCaching").textContent = story ? "Pause" : asked && asked < rows.length ? "Continue" : asked ? "Play again" : "Play";
-  $("playCaching").disabled = $("nextCaching").disabled = Boolean(real?.busy) || !rows.length;
+  $("askedNow").replaceChildren(...(now ? [make("b", `Question ${asked} of ${shown.rows.length}: ${now.question}`), ` ${now.answer || ""}`] : [real?.busy ? "Waiting for the first answer…" : "Press Ask them to start."]));
+  $("playCaching").hidden = !story && !(asked && asked < rows.length) && !real;
+  $("playCaching").textContent = story ? "Pause" : asked && asked < rows.length ? "Continue" : "Play again";
+  $("nextCaching").textContent = asked && asked < rows.length ? "Next question" : "One question at a time";
+  $("playCaching").disabled = Boolean(real?.busy) || !rows.length;
+  $("nextCaching").disabled = Boolean(real?.busy) || !rows.length || has && !real;  // Real answers come first
   drawChart(rows);
 
   $("cachingFacts").replaceChildren(...Object.entries(shown.facts).map(([label, value]) => wrap("", make("span", label), make("strong", value))));
@@ -668,7 +680,9 @@ function drawChart(rows) {
     tab.onclick = () => { range = number; drawCaching(); };
     return tab;
   }));
-  const [first, next] = shown.rows, long = range > 5, list = long ? Array.from({ length: range }, (_, i) => i ? next : first) : rows.slice(0, asked);
+  const [first, next, third] = shown.rows, long = range > 5, list = long ? Array.from({ length: range }, (_, i) => i ? longer(i) : first) : rows.slice(0, asked);
+  // Each question sends a little more than the one before it.
+  function longer(i) { return { with: next.with === null ? null : next.with + (i - 1) * (third.with - next.with), without: next.without + (i - 1) * (third.without - next.without) }; }
   if (first.with === null || list.some(row => row.with === null)) return $("costChart").replaceChildren(make("p", "Add this model's prices to stats.py to see the chart.", "empty"));
   const all = long ? list : rows.length === 5 ? rows : [...rows, ...shown.rows.slice(rows.length)];
   const totals = kind => { let sum = 0; return list.map(row => sum += row[kind]); };
@@ -698,17 +712,19 @@ function drawChart(rows) {
   $("costChart").innerHTML = `<svg viewBox="0 0 460 262" role="img" aria-label="The total cost with and without caching after each question">${art}</svg>`;
 }
 
-// Otto carries the handbook, or only the question, to the AI and swims back.
+// Without caching, Otto carries everything said so far, and the pile grows with each answer.
+// With caching, Otto carries only what is new.
 async function tellOne() {
   const mine = story, rows = rowsNow(), row = rows[asked], light = row.tokens.cache_read > 0, both = Object.values(walks).map(run => run.walker);
   const gone = () => mine !== story;
-  walks.without.walker.hold("book");
-  walks.with.walker.hold(light ? "slip" : "book");
+  walks.without.walker.hold(`pile${asked}`);
+  walks.with.walker.hold(light ? "slip" : `pile${asked}`);
   for (const walker of both) { walker.feel("busy"); walker.go(1, light && walker === walks.with.walker ? 0.8 : 1.3); }
   await pause(1350);
   if (gone()) return;
-  both.forEach(walker => walker.hold(""));
   asked++;
+  walks.without.walker.hold(`pile${asked}`);  // The answer joins the pile
+  walks.with.walker.hold("slip");
   drawCaching();
   if (light) walks.with.shelf.classList.add("used");
   await pause(350);
@@ -719,9 +735,9 @@ async function tellOne() {
 
 function restWalkers(finished) {
   for (const { walker } of Object.values(walks)) { walker.hold(""); walker.go(0, 0); walker.feel(""); }
+  if (asked) { walks.without.walker.hold(`pile${asked}`); walks.without.walker.feel("busy"); }  // Still floating under the pile
   if (finished && addUp(rowsNow(), "with") < addUp(rowsNow(), "without")) {
     walks.with.walker.feel("done");
-    walks.without.walker.feel("bad");
     walks.without.walker.say("So heavy…", 4000);
   }
 }
@@ -766,10 +782,10 @@ async function runCaching(one) {
   asked = 0;
   drawCaching();
   try {
-    // One at a time. The first call has to save the handbook before the others can read it.
+    // One at a time. Each call sends the answers we already have.
     for (let number = 0; number < one.rows.length; number++) {
       if (story === mine) Object.values(walks).forEach(run => run.walker.feel("wait"));
-      const row = await ask("/api/caching", { provider: one.id, number });
+      const row = await ask("/api/caching", { provider: one.id, earlier: one.real.rows.map(row => row.answer) });
       record({ tokens: row.tokens, cost: row.with }, one.id, "Caching", "The handbook questions");
       one.real.rows.push(row);
       if (story === mine && shown === one) await tellOne();
@@ -977,7 +993,11 @@ async function start() {
   $("cachingDialog").onclose = stopStory;
   $("playCaching").onclick = playStory;
   $("nextCaching").onclick = nextStory;
-  $("askReal").onclick = () => runCaching(shown);
+  $("askThem").onclick = () => {
+    if (hasKey(shown)) return runCaching(shown);
+    asked = 0;
+    playStory();
+  };
   $("cachingKey").onclick = () => openKeys().catch(error => say(error.message, "bad"));
   $("openCompare").onclick = openCompare;
   $("closeCompare").onclick = () => $("compareDialog").close();

@@ -23,7 +23,7 @@ cd dock-desk
 python3 app.py
 ```
 
-On Windows, type `python app.py`. A page opens in your browser. Choose **Practice mode**, open Dana's email and press **Solve step by step**. To stop the app, press Control + C.
+On Windows, type `python app.py`. A page opens in your browser. Choose **Practice mode**, open Dana's email and press **Solve step by step**. New here? Press **Show me around** and Otto the sea otter gives you a short tour. To stop the app, press Control + C.
 
 ## What you can learn here
 
@@ -32,7 +32,7 @@ On Windows, type `python app.py`. A page opens in your browser. Choose **Practic
 | **APIs** | Press **Compare requests** and look at one job written three ways | [One job, three ways to ask](#one-job-three-ways-to-ask) |
 | **AI agents** | Say **No** when the program asks, and watch the reply change | [Who does what](#who-does-what) |
 | **Cost** | Use a real key, and read what each call used: cost, time, speed and kinds of tokens | [What a call costs](#what-a-call-costs) |
-| **Caching** | Press **Caching** and see what five questions about one handbook cost, with and without it | [What caching saves](#what-caching-saves) |
+| **Caching** | Press **Caching**, then **Ask them**, and see what a five-question conversation costs with and without it | [What caching saves](#what-caching-saves) |
 | **Many jobs** | Press **Sort all** and watch each answer come in | A window shows every email as the AI works through the inbox |
 | **Tokens** | Press **Usage** and see what is using the most | [Where the tokens go](#where-the-tokens-go) |
 | **Choosing an AI** | Press **Compare companies** and run one email on two or three at once | [Compare the companies](#compare-the-companies) |
@@ -100,15 +100,15 @@ A step-by-step job makes several calls, so it ends with a table and a total. An 
 
 ## What caching saves
 
-An AI remembers nothing between calls. If five questions need the same long handbook, the program sends the handbook five times and pays for it five times. With **caching**, the company keeps the handbook ready for a few minutes and charges much less to read it again.
+An AI remembers nothing between calls. So in a conversation about a long handbook, every call sends the handbook, all the earlier questions and answers, and the new question. The pile grows each time, and you pay for all of it each time. With **caching**, the company keeps what it has read for a few minutes and charges much less to read it again.
 
-<p><img src="docs/caching.png" width="100%" alt="The Caching screen. Otto the sea otter carries the whole handbook for every question without caching, and only once with it. A chart shows the total cost, and caching is cheaper from question 2. Five questions cost 67 percent less."></p>
+<p><img src="docs/caching.png" width="100%" alt="The Caching screen. Without caching, Otto the sea otter carries a pile that grows with every question. With caching, Otto carries only what is new. A chart shows the total cost, and caching is cheaper from question 2. Five questions cost 67 percent less."></p>
 
-*An estimate from the price list.*
+*Practice mode, with costs estimated from the price list.*
 
-Press **Caching** and watch Otto carry the handbook to the AI. Without caching, Otto carries all of it for every question. With caching, Otto carries it once, and then only the question. The chart shows the total cost and where caching starts to pay off. Press **Next question** to go one step at a time.
+Press **Caching**. It opens on the **Practice** tab, and nothing runs until you press **Ask them**. Without caching, Otto carries the handbook and everything said so far, so the pile grows with every question. With caching, Otto carries the handbook once, and then only what is new. The chart shows the total cost and where caching starts to pay off. Press **One question at a time** to go slowly, or **20** or **100** to see the gap grow in a longer conversation.
 
-Without a key, the app works out an estimate from the price list. With a saved key, press **Ask all five for real** and watch the tokens move from "saved" to "read". The app sends each question once. "Without caching" is the cost of those same tokens at the normal price, so nothing else can change the result.
+The Practice tab makes no calls. It uses Claude's prices and answers written ahead of time. The other tabs are for the real companies. With a saved key, **Ask them** makes five real calls, and you can watch the tokens move from "saved" to "read". Without a key, you see an estimate from the price list. The app sends each question once. "Without caching" is the cost of those same tokens at the normal price, so nothing else can change the result.
 
 | | Claude | OpenAI | Gemini |
 |---|---|---|---|
@@ -123,12 +123,12 @@ Without a key, the app works out an estimate from the price list. With a saved k
 Three things to notice:
 
 - **One question alone costs more** with Claude or OpenAI, because you pay extra to save the text. Caching pays off from the second question.
-- **The part that stays the same goes first.** The cache works only up to the first word that is different, so the question comes after the handbook.
+- **The part that stays the same goes first.** The cache works only up to the first word that is different, so the handbook comes first, then the conversation in order, and the new question last.
 - **Gemini may show no savings.** Google decides when to use its cache. In late 2026, users reported that this model often missed it when separate questions shared the same text, and Google said it was working on a fix.
 
 ## Where the tokens go
 
-**Usage**, at the top of the page, fills like a loading bar as you make real calls. Set a token budget, then see which kinds of tokens you use and which emails, jobs or companies use the most. The bar turns amber at 75% and red at 100%. It is a warning only and does not stop a call.
+**Usage**, at the top of the page, fills like a loading bar as you make real calls. Set a token budget, and Otto rides the bar toward it. Then see which kinds of tokens you use and which emails, jobs or companies use the most. The bar turns amber at 75% and red at 100%. It is a warning only and does not stop a call.
 
 <p><img src="docs/usage.png" width="100%" alt="The Usage screen: a bar for the token budget, a bar for each kind of token, and a ranked list of the emails that used the most."></p>
 
@@ -164,7 +164,7 @@ Practice mode needs no key. To see a real AI do the work, bring a key from one c
 
 Then do one of these:
 
-- **Save it in the app.** Press **Keys**, paste your key and press **Save**. Press **Check** to see if it works. The check is free. You can replace or remove the key there too. Then pick the company in the **Who does the work?** menu under the email.
+- **Save it in the app.** Press **Keys**, paste your key and press **Save**. Otto covers his eyes while you type. Press **Check** to see if it works. The check is free. You can replace or remove the key there too. Then pick the company in the **Who does the work?** menu under the email.
 - **Use it once.** Under the email, pick a company in the **Who does the work?** menu and paste the key beside it. It is gone when you close or refresh the page.
 
 A saved key goes into a file named `.env` in this folder. Git ignores that file, and the app refuses to save a key if that protection is missing. The file is not encrypted, so do not save a key on a shared computer.
@@ -178,7 +178,7 @@ An API account is usually separate from a chat subscription and has its own bill
 
 ## Things to try
 
-1. Sort the "Not A Robot" email with a real AI. The email tries to give the AI orders. Does it obey?
+1. Sort the "Not A Robot" email with a real AI. The email tries to give the AI orders, and Otto warns you about it. Does the AI obey?
 2. Change `REPLY_STYLE` in `settings.py`, then stop and restart the app.
 3. Add an order or a truck in `tools.py`, and write an email that needs it.
 4. Compare all three companies on the "Not A Robot" email. Which ones obey it?
@@ -193,9 +193,9 @@ An API account is usually separate from a chat subscription and has its own bill
 | `tools.py` | What the AI may ask for, and the made-up orders, stock and trucks |
 | `steps.py` | The step-by-step loop, and the stop for a person |
 | `stats.py` | The price list, and what each call used |
-| `caching.py` | The caching example, and `handbook.txt` is the long text it uses |
+| `caching.py` | The caching example, and `handbook.txt` is the long text the conversation is about |
 | `providers/` | One short file for each company |
-| `practice.py` | The answers for practice mode, written ahead of time |
+| `practice.py` | The answers for practice mode, written ahead of time. The caching ones are in `caching.py`. |
 | `inbox/` | The made-up emails. Add your own `.txt` file and refresh the page. |
 | `app.py` | Runs the page and sends the requests |
 | `web/` | The page you see. `page.js` runs the buttons, `style.css` sets the look, and `otter.js` is Otto, the sea otter who helps out. Press **Tour** and Otto shows you around, or click Otto for a trick. |

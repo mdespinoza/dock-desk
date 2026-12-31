@@ -71,9 +71,10 @@ class ProviderTests(unittest.TestCase):
         for name in PROVIDERS:
             with self.subTest(name), patch.object(app, "saved_key", return_value="saved-key"), \
                     patch.object(app, "send", return_value=REPLIES[name]) as send:
-                self.assertEqual(app.ask_handbook(name, 2)["answer"], TEXT)
+                self.assertEqual(app.ask_handbook(name, ["Answer one", "Answer two"])["answer"], TEXT)
                 sent = json.dumps(send.call_args[0][2])
-                self.assertLess(sent.index("STAFF HANDBOOK"), sent.index("How do we pack a mirror?"))
+                places = [sent.index(words) for words in ("STAFF HANDBOOK", "Denver, and how", "Answer one", "refused a delivery. What", "Answer two", "pack a mirror?")]
+                self.assertEqual(places, sorted(places))
 
     def test_changed_code_asks_for_a_restart(self):
         with patch.dict(app.STARTED_WITH, app.read_code()):

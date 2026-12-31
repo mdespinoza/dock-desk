@@ -54,15 +54,18 @@ def read_usage(reply):
     }
 
 
-# ---------- A long text that many questions share ----------
+# ---------- A conversation about a long text ----------
 
-def build_question(key, model, instructions, question, max_tokens):
+def build_question(key, model, instructions, said, max_tokens):
+    # "said" takes turns: question, answer, question. The last one is the new question.
     # There is nothing to mark. Gemini looks for a beginning that it has seen before.
+    talk = [{"type": "model_output" if i % 2 else "user_input", "content": [{"type": "text", "text": words}]}
+            for i, words in enumerate(said)]
     body = {
         "model": model,
         "generation_config": {"max_output_tokens": max_tokens},
         "system_instruction": instructions,
-        "input": question,
+        "input": talk,
         "store": False,
     }
     return URL, headers(key), body

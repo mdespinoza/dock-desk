@@ -60,16 +60,21 @@ def read_usage(reply):
     }
 
 
-# ---------- A long text that many questions share ----------
+# ---------- A conversation about a long text ----------
 
-def build_question(key, model, instructions, question, max_tokens):
+def build_question(key, model, instructions, said, max_tokens):
+    # "said" takes turns: question, answer, question. The last one is the new question.
     # The mark cannot go in "instructions", so the handbook is sent as a message from the developer.
-    handbook = {"type": "input_text", "text": instructions, "prompt_cache_breakpoint": {"mode": "explicit"}}
+    # Every question keeps its mark, because OpenAI looks for what it saved at the marks.
+    def marked(role, words):
+        return {"role": role, "content": [{"type": "input_text", "text": words, "prompt_cache_breakpoint": {"mode": "explicit"}}]}
+
+    talk = [{"role": "assistant", "content": words} if i % 2 else marked("user", words) for i, words in enumerate(said)]
     body = {
         "model": model,
         "max_output_tokens": max_tokens,
         "prompt_cache_options": {"mode": "explicit"},
-        "input": [{"role": "developer", "content": [handbook]}, {"role": "user", "content": question}],
+        "input": [marked("developer", instructions), *talk],
         "store": False,
     }
     return URL, headers(key), body

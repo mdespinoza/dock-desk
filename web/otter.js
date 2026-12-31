@@ -11,7 +11,12 @@ const PROPS = {
   slip: `<path d="M-6.5 -14h13v14h-13z" fill="#f4f5f7"/><path d="M-3.5 -10h7M-3.5 -7h7M-3.5 -4h4" stroke="#6c7482" stroke-width="1.4"/>`,
   clam: `<g class="clam"><path d="M-7 -4c0-6 14-6 14 0z" fill="#c9d2de"/><path d="M-7 -4c0 5 14 5 14 0z" fill="#8f9bab"/></g>`,
 };
-// These two go on Otto's head.
+// The whole conversation so far: the handbook, then a question and an answer for each turn.
+for (let turns = 0; turns <= 5; turns++) {
+  const sheets = Array.from({ length: 2 * turns }, (_, i) => `<rect x="${-15 + (i * 5) % 4}" y="${-21 - 4 * i}" width="28" height="3.6" rx="1" fill="${i % 2 ? "#ffb84d" : "#f4f5f7"}" transform="rotate(${[-2, 3, -4, 2][i % 4]} 0 ${-19 - 4 * i})"/>`);
+  PROPS[`pile${turns}`] = PROPS.book + sheets.join("");
+}
+// These go on Otto's head.
 const HATS = {
   spy: `<rect x="13" y="8" width="10" height="8.5" rx="2.5" fill="#6aa5ff"/><rect x="25" y="8" width="10" height="8.5" rx="2.5" fill="#6aa5ff"/><path d="M22 12h4" stroke="#6aa5ff" stroke-width="2.5"/><circle cx="18" cy="12.2" r="2.5" fill="#0a0b0d"/><circle cx="30" cy="12.2" r="2.5" fill="#0a0b0d"/>`,
   crown: `<path d="M15 4l-1.5-9 5.5 4 5-6 5 6 5.5-4L33 4z" fill="#ffb84d"/>`,
@@ -195,7 +200,7 @@ const STOPS = [
   [".who", "clip", "Who does the work?", "Start in practice mode, or choose Claude, OpenAI or Gemini if you have a key."],
   ["#solve", "lens", "Solve step by step", "The AI asks for one tool at a time. Before it books a truck, it has to ask you."],
   ["#console", "spy", "Behind the scenes", "Every message between the program and the AI shows up here. This is the part most people never see."],
-  ["#openCaching", "book", "Caching", "Watch me carry a heavy handbook, and see how to pay less for it."],
+  ["#openCaching", "book", "Caching", "Watch my pile grow with every question, and see how to pay less for it."],
   ["#openUsage", "slip", "Usage", "Every real call uses tokens, and tokens cost money. This bar fills as you go."],
 ];
 
