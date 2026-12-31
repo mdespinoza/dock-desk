@@ -200,18 +200,89 @@ async function sortMail(mail) {
   }
 }
 
-async function sortMany(chosen) {
+// Sort one email, or all of them. "watch" hears about each email as it starts and ends, and can ask to stop.
+async function sortMany(chosen, watch = () => true) {
   begin(chosen.length > 1 ? "Sorting the inbox" : "Sorting one email");
   let done = 0;
   let stopped = false, spent = 0;
   for (const mail of chosen) {
+    if (!watch(mail, "busy")) break;
+    const practice = company().id === "practice", start = performance.now();
     const result = await sortMail(mail);
+    if (practice && chosen.length > 1) await pause(600);  // Slow enough to follow in class
     if (result === true) done++;
     spent = mail.cost === null || spent === null ? null : spent + mail.cost;
+    watch(mail, result === true ? "done" : "bad", practice ? null : (performance.now() - start) / 1000);
     if (stopped = result === "stop") { openMail(mail); break; }
   }
   say(`Sorted ${done} of ${chosen.length}${stopped && chosen.length > 1 ? ". Stopped at the first problem." : ""}${spent ? `, about ${dollars(spent)}` : ""}`, done === chosen.length ? "done" : "bad");
   setBusy(false);
+}
+
+// ---------- The window that shows progress while the whole inbox is sorted ----------
+
+let sorting = false;
+
+async function sortAll() {
+  if (sorting) return $("sortDialog").showModal();  // It was hidden. Show it again.
+  sorting = true;
+  let stop = false, finished = 0, now = null;
+  mails.forEach(mail => mail.cost = 0);
+  const rows = new Map(mails.map(mail => [mail, { state: "wait", row: make("button") }]));
+
+  const drawOne = mail => {
+    const { state, row, time } = rows.get(mail), a = state === "done" ? mail.answer : null;
+    const words = { wait: "Waiting", busy: "Reading the email and writing an answer…", bad: mail.view.querySelector(".error")?.textContent, skip: "Not sorted" };
+    row.className = state;
+    row.replaceChildren(make("i"), make("strong", mail.subject), make("span", a ? capital(a.category) : "", "topic"), make("p", a ? a.summary : words[state]));
+    if (a?.urgent) row.querySelector(".topic").append(make("b", "Urgent", "pill"));
+    if (time && mail.cost !== 0) row.querySelector(".topic").append(make("small", `${seconds(time)}, ${dollars(mail.cost)}`));
+  };
+  const drawTop = () => {
+    const tokens = used.in + used.out;
+    const practice = company().id === "practice", ended = mails.filter(m => rows.get(m).state === "done");
+    const costs = mails.map(m => m.cost || 0), cost = mails.some(m => m.cost === null) ? null : costs.reduce((a, b) => a + b, 0);
+    $("sortTitle").textContent = sorting ? "Sorting the inbox" : finished === mails.length ? "The inbox is sorted" : mails.some(m => rows.get(m).state === "skip") ? "Sorting stopped" : "Sorted, with a problem";
+    $("sortTop").replaceChildren(
+      wrap("budget", make("span", now ? `${practice ? "Practice mode" : company().name} is working on “${now.subject}”` : ended.length ? `${ended.filter(m => m.answer.urgent).length} urgent today. Click an email to open its reply.` : "No emails were sorted."), make("strong", `${finished} of ${mails.length}`)),
+      meter(finished / mails.length, "big"),
+      make("p", practice ? "Practice mode uses no tokens and costs nothing." : `${tokens.toLocaleString()} tokens${sorting ? " so far" : ""}${tokens ? `, about ${dollars(cost)}` : ""}`));
+  };
+  const watch = (mail, state, time) => {
+    if (stop && state === "busy") return false;
+    Object.assign(rows.get(mail), { state, time });
+    now = state === "busy" ? mail : null;
+    if (state === "done") finished++;
+    drawOne(mail);
+    if (state === "busy") { drawTop(); rows.get(mail).row.scrollIntoView({ block: "nearest" }); }
+    else $("sortTop").querySelector(".meter i").style.width = `${100 * finished / mails.length}%`;
+    return true;
+  };
+
+  mails.forEach(mail => {
+    drawOne(mail);
+    rows.get(mail).row.onclick = () => { openMail(mail); $("sortDialog").close(); };
+  });
+  $("sortRows").replaceChildren(...mails.map(mail => rows.get(mail).row));
+  $("stopSort").hidden = false;
+  $("stopSort").disabled = false;
+  $("stopSort").textContent = "Stop";
+  $("stopSort").onclick = () => { stop = true; $("stopSort").disabled = true; $("stopSort").textContent = "Stopping…"; };
+  $("closeSort").textContent = "Hide";
+  drawTop();
+  $("sortDialog").showModal();
+
+  const work = sortMany(mails, watch);
+  $("all").disabled = false;
+  $("all").textContent = "Show progress";
+  await work;
+  sorting = false;
+  now = null;
+  for (const [mail, one] of rows) if (one.state === "wait") { one.state = "skip"; drawOne(mail); }
+  drawTop();
+  $("all").textContent = "Sort all";
+  $("stopSort").hidden = true;
+  $("closeSort").textContent = "Close";
 }
 
 // ---------- Job 2: solve an email step by step. The program runs the tools. ----------
@@ -713,7 +784,8 @@ async function start() {
   openMail(mails[0]);
   showUse();
   say(`${mails.length} emails in the inbox`);
-  $("all").onclick = () => sortMany(mails);
+  $("all").onclick = sortAll;
+  $("closeSort").onclick = () => $("sortDialog").close();
   $("sort").onclick = () => sortMany([open]);
   $("solve").onclick = () => solve(open);
   $("show").onclick = () => showRequests().catch(error => say(error.message, "bad"));

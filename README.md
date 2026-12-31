@@ -33,6 +33,7 @@ On Windows, type `python app.py`. A page opens in your browser. Choose **Practic
 | **AI agents** | Say **No** when the program asks, and watch the reply change | [Who does what](#who-does-what) |
 | **Cost** | Use a real key, and read what each call used: cost, time, speed and kinds of tokens | [What a call costs](#what-a-call-costs) |
 | **Caching** | Press **Caching** and see what five questions about one handbook cost, with and without it | [What caching saves](#what-caching-saves) |
+| **Many jobs** | Press **Sort all** and watch each answer come in | A window shows every email as the AI works through the inbox |
 | **Tokens** | Press **Usage** and see what is using the most | [Where the tokens go](#where-the-tokens-go) |
 | **Choosing an AI** | Press **Compare companies** and run one email on two or three at once | [Compare the companies](#compare-the-companies) |
 | **Git** | Settle three conflicts between teammates | [The team and its branches](#the-team-and-its-branches) |
