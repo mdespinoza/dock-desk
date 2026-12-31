@@ -4,6 +4,9 @@ NAME = "Gemini (Google)"
 KEY_NAME = "GEMINI_API_KEY"
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models/"  # Add a model name to look it up. This is free.
+PAYS_TO_SAVE = False
+CACHE_NOTE = ("It is automatic. You cannot mark what to keep, and Google does not promise that it will find it again. "
+              "Saving it costs nothing extra. Reading it back costs 90% less. Real calls may show no savings at all.")
 
 
 def headers(key):
@@ -47,6 +50,20 @@ def read_usage(reply):
         "thinking": usage.get("total_thought_tokens"),
         "output": usage["total_output_tokens"],
     }
+
+
+# ---------- A long text that many questions share ----------
+
+def build_question(key, model, instructions, question, max_tokens):
+    # There is nothing to mark. Gemini looks for a beginning that it has seen before.
+    body = {
+        "model": model,
+        "generation_config": {"max_output_tokens": max_tokens},
+        "system_instruction": instructions,
+        "input": question,
+        "store": False,
+    }
+    return URL, headers(key), body
 
 
 # ---------- Several steps ----------

@@ -32,7 +32,7 @@ function pickCompany(provider) {
   $("model").value = provider.model;
   $("about").textContent = practice
     ? "No key needed. Answers were written ahead of time, not by an AI."
-    : provider.has_key ? "Your key goes only to this company." : "A key pasted here is not saved. Press Keys to save one.";
+    : provider.has_key ? "Your key goes only to this company." : "Not saved here. Press Keys to save it.";
 }
 
 function setBusy(value) {
@@ -311,6 +311,7 @@ let requests = [];
 function drawRequests(kind) {
   $("tabSort").setAttribute("aria-pressed", kind === "sort");
   $("tabSteps").setAttribute("aria-pressed", kind === "steps");
+  $("tabCaching").setAttribute("aria-pressed", kind === "caching");
   $("three").replaceChildren(...requests.map(item => {
     const [url, headers, body] = item[kind], text = make("pre");
     text.append(`POST ${url}\n\n`);
@@ -471,6 +472,77 @@ function openCompare() {
   $("compareDialog").showModal();
 }
 
+// ---------- Caching: five questions about one long handbook ----------
+
+let example = null, shown = null;
+
+async function openCaching() {
+  example ??= await ask("/api/caching");
+  shown ??= example.companies.find(c => c.id === company().id) || example.companies[0];
+  $("cachingAbout").textContent = `An AI remembers nothing between calls, so our ${example.words.toLocaleString()}-word handbook goes along with every question. With caching, the company keeps it ready and charges much less to read it again.`;
+  drawCaching();
+  $("cachingDialog").showModal();
+}
+
+function drawCaching() {
+  const real = shown.real, rows = real ? real.rows : shown.rows, busy = example.companies.some(c => c.real?.busy);
+  $("cachingTabs").replaceChildren(...example.companies.map(c => {
+    const tab = make("button", c.name.split(" ")[0]);
+    tab.setAttribute("aria-pressed", c === shown);
+    tab.onclick = () => { shown = c; drawCaching(); };
+    return tab;
+  }));
+
+  const known = rows.every(row => row.with !== null), sum = pick => known ? rows.reduce((total, row) => total + pick(row), 0) : null;
+  const without = sum(row => row.without), paid = sum(row => row.with), saved = without ? Math.round(100 * (1 - paid / without)) : 0;
+  const bar = (label, cost, kind) => {
+    const line = make("i", "", kind);
+    line.style.width = `${without ? Math.max(1, 100 * cost / Math.max(without, paid)) : 0}%`;
+    return wrap("", make("span", label), make("strong", rows.length ? dollars(cost) : "…"), line);
+  };
+  const result = !rows.length ? "…" : !known ? "Not known" : saved > 0 ? `${saved}% less` : saved < 0 ? `${-saved}% more` : "No savings";
+  const top = wrap("versus", bar("Without caching", without, ""), bar("With caching", paid, "less"), wrap("", make("span", "Caching costs"), make("strong", result, saved > 0 ? "good" : "")));
+
+  const run = make("button", real?.busy ? "Asking…" : real ? "Ask them again" : "Ask all five for real", "go"), has = providers.find(p => p.id === shown.id).has_key;
+  run.disabled = busy || !has;
+  run.onclick = () => runCaching(shown);
+  const words = real ? `Real calls to ${shown.model}. “Without” is the same calls at the normal price.` : `An estimate from the price list for ${shown.model}. No call was made.`;
+  const line = wrap("runline", make("span", words), run);
+  if (!has) {
+    const add = make("button", "Add a key");
+    add.onclick = () => openKeys().catch(error => say(error.message, "bad"));
+    line.append(add);
+  }
+
+  const list = make("table"), tokens = (row, kind) => (row.tokens[kind] || 0).toLocaleString();
+  const add = (tag, ...cells) => { const tr = make("tr"); tr.append(...cells.map(cell => { const box = make(tag); box.append(cell); return box; })); list.append(tr); };
+  add("th", "Question", "Normal price", "Saved to cache", "Read from cache", "Without", "With");
+  rows.forEach((row, i) => {
+    const question = wrap("", make("strong", `${i + 1}. ${row.question}`));
+    if (row.answer) question.append(make("p", row.answer));
+    add("td", question, tokens(row, "input"), tokens(row, "cache_write"), tokens(row, "cache_read"), dollars(row.without), dollars(row.with));
+    if (row.with > row.without) list.lastChild.lastChild.className = "more";
+  });
+  const parts = [line, top];
+  if (real?.error) parts.push(make("p", real.error, "error"));
+  parts.push(list, make("p", `${shown.note} The three middle columns count tokens read. Written tokens cost the same either way, and both prices include them.`));
+  $("caching").replaceChildren(...parts);
+}
+
+async function runCaching(one) {
+  one.real = { rows: [], busy: true };
+  drawCaching();
+  try {
+    // One at a time. The first call has to save the handbook before the others can read it.
+    for (let number = 0; number < one.rows.length; number++) {
+      one.real.rows.push(await ask("/api/caching", { provider: one.id, number }));
+      drawCaching();
+    }
+  } catch (error) { one.real.error = error.message; }
+  one.real.busy = false;
+  drawCaching();
+}
+
 // ---------- Start ----------
 
 async function start() {
@@ -500,9 +572,12 @@ async function start() {
   $("tabSort").onclick = () => drawRequests("sort");
   $("tabSteps").onclick = () => drawRequests("steps");
   $("openKeys").onclick = () => openKeys().catch(error => say(error.message, "bad"));
+  $("tabCaching").onclick = () => drawRequests("caching");
+  $("openCaching").onclick = () => openCaching().catch(error => say(error.message, "bad"));
+  $("closeCaching").onclick = () => $("cachingDialog").close();
   $("openCompare").onclick = openCompare;
   $("closeCompare").onclick = () => $("compareDialog").close();
-  $("keyDialog").onclose = drawPick;  // A new key may let you pick one more company.
+  $("keyDialog").onclose = () => { drawPick(); if (example) drawCaching(); };  // A new key opens more choices.
   $("closeKeys").onclick = () => $("keyDialog").close();
   $("close").onclick = () => $("dialog").close();
 }

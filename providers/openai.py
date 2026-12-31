@@ -5,6 +5,9 @@ NAME = "OpenAI"
 KEY_NAME = "OPENAI_API_KEY"
 URL = "https://api.openai.com/v1/responses"
 MODELS_URL = "https://api.openai.com/v1/models/"  # Add a model name to look it up. This is free.
+PAYS_TO_SAVE = True
+CACHE_NOTE = ("It is on by default. This example marks what to keep, with prompt_cache_breakpoint. It is kept for 30 minutes. "
+              "Saving it costs 25% more than reading it normally. Reading it back costs 95% less.")
 
 
 def headers(key):
@@ -53,6 +56,21 @@ def read_usage(reply):
         "thinking": thinking,
         "output": usage["output_tokens"] - (thinking or 0),
     }
+
+
+# ---------- A long text that many questions share ----------
+
+def build_question(key, model, instructions, question, max_tokens):
+    # The mark cannot go in "instructions", so the handbook is sent as a message from the developer.
+    handbook = {"type": "input_text", "text": instructions, "prompt_cache_breakpoint": {"mode": "explicit"}}
+    body = {
+        "model": model,
+        "max_output_tokens": max_tokens,
+        "prompt_cache_options": {"mode": "explicit"},
+        "input": [{"role": "developer", "content": [handbook]}, {"role": "user", "content": question}],
+        "store": False,
+    }
+    return URL, headers(key), body
 
 
 # ---------- Several steps ----------

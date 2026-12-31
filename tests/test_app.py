@@ -59,6 +59,21 @@ class ProviderTests(unittest.TestCase):
                 self.assertEqual((request.get_method(), request.data), ("GET", None))
                 self.assertNotIn("saved-key", request.full_url)
 
+    def test_caching_saves_money_after_the_first_question(self):
+        for company in app.caching.estimate()["companies"]:
+            with self.subTest(company["id"]):
+                first, *rest = company["rows"]
+                self.assertGreaterEqual(first["with"], first["without"])
+                self.assertLess(first["with"] + rest[0]["with"], first["without"] + rest[0]["without"])
+
+    def test_the_handbook_comes_before_the_question(self):
+        for name in PROVIDERS:
+            with self.subTest(name), patch.object(app, "saved_key", return_value="saved-key"), \
+                    patch.object(app, "send", return_value=REPLIES[name]) as send:
+                self.assertEqual(app.ask_handbook(name, 2)["answer"], TEXT)
+                sent = json.dumps(send.call_args[0][2])
+                self.assertLess(sent.index("STAFF HANDBOOK"), sent.index("How do we pack a mirror?"))
+
     def test_companies_can_be_compared_with_only_the_saved_keys(self):
         for name in PROVIDERS:  # The Compare screen sends no key and no model.
             with self.subTest(name), patch.object(app, "saved_key", return_value="saved-key"), \

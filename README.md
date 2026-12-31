@@ -32,6 +32,7 @@ On Windows, type `python app.py`. A page opens in your browser. Open Dana's emai
 | **APIs** | Press **Compare requests** and look at one job written three ways | [One job, three ways to ask](#one-job-three-ways-to-ask) |
 | **AI agents** | Say **No** when the program asks, and watch the reply change | [Who does what](#who-does-what) |
 | **Cost** | Use a real key, and read what each call used: cost, time, speed and kinds of tokens | [What a call costs](#what-a-call-costs) |
+| **Caching** | Press **Caching** and see what five questions about one handbook cost, with and without it | [What caching saves](#what-caching-saves) |
 | **Choosing an AI** | Press **Compare companies** and run one email on two or three at once | [Compare the companies](#compare-the-companies) |
 | **Git** | Settle three conflicts between teammates | [The team and its branches](#the-team-and-its-branches) |
 
@@ -95,6 +96,28 @@ After every call to a real AI, the app shows:
 
 A step-by-step job makes several calls, so it ends with a table and a total. An answer that gets cut off still costs money, so the app shows those too. Practice mode makes no calls and costs nothing.
 
+## What caching saves
+
+An AI remembers nothing between calls. If five questions need the same long handbook, the program sends the handbook five times and pays for it five times. With **caching**, the company keeps the handbook ready for a few minutes and charges much less to read it again.
+
+Press **Caching** to see it. Without a key, the app works out an estimate from the price list. With a saved key, press **Ask all five for real** and watch the tokens move from "saved" to "read". The app sends each question once. "Without caching" is the cost of those same tokens at the normal price, so nothing else can change the result.
+
+| | Claude | OpenAI | Gemini |
+|---|---|---|---|
+| How you turn it on | Mark the text with `cache_control` | On by default. You can mark the text. | Automatic. You cannot mark the text. |
+| Shortest text that works | 512 tokens | 1,024 tokens | 4,096 tokens |
+| How long it is kept | 5 minutes after each use | 30 minutes | Not stated |
+| Saving it | 25% more, once | 25% more, once | No extra charge |
+| Reading it again | 95% less | 95% less | 90% less |
+
+*For the models in `settings.py`, checked on December 30, 2026.*
+
+Three things to notice:
+
+- **One question alone costs more** with Claude or OpenAI, because you pay extra to save the text. Caching pays off from the second question.
+- **The part that stays the same goes first.** The cache works only up to the first word that is different, so the question comes after the handbook.
+- **Gemini may show no savings.** Google decides when to use its cache. In late 2026, users reported that this model often missed it when separate questions shared the same text, and Google said it was working on a fix.
+
 ## Compare the companies
 
 Save a key for two or three companies, open an email and press **Compare companies**. The same email goes to all of them at the same moment. You see the cost, the time, the tokens and the answers side by side, and where the answers differ.
@@ -152,6 +175,7 @@ An API account is usually separate from a chat subscription and has its own bill
 | `tools.py` | What the AI may ask for, and the made-up orders, stock and trucks |
 | `steps.py` | The step-by-step loop, and the stop for a person |
 | `stats.py` | The price list, and what each call used |
+| `caching.py` | The caching example, and `handbook.txt` is the long text it uses |
 | `providers/` | One short file for each company |
 | `practice.py` | The answers for practice mode, written ahead of time |
 | `inbox/` | The made-up emails. Add your own `.txt` file and refresh the page. |

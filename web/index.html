@@ -16,6 +16,7 @@
     <input id="model" aria-label="Model" spellcheck="false">
   </div>
   <p id="about"></p>
+  <button id="openCaching">Caching</button>
   <button id="openKeys">Keys</button>
 </header>
 
@@ -61,13 +62,19 @@
   <div id="compare"></div>
 </dialog>
 
+<dialog id="cachingDialog">
+  <div class="bar"><h2>What caching saves</h2><div class="tabs" id="cachingTabs"></div><button id="closeCaching">Close</button></div>
+  <p id="cachingAbout"></p>
+  <div id="caching"></div>
+</dialog>
+
 <dialog id="dialog">
   <div class="bar">
     <h2>One job, three ways to ask</h2>
-    <div class="tabs"><button id="tabSort">Sort</button><button id="tabSteps">Step by step</button></div>
+    <div class="tabs"><button id="tabSort">Sort</button><button id="tabSteps">Step by step</button><button id="tabCaching">Caching</button></div>
     <button id="close">Close</button>
   </div>
-  <p>The words and the answer shape are the same. Each company uses its own labels, shown in blue. Long text is cut short here.</p>
+  <p>The words are the same. Each company uses its own labels, shown in blue. Long text is cut short here.</p>
   <div class="three" id="three"></div>
 </dialog>
 <script src="/page.js"></script>

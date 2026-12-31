@@ -4,6 +4,9 @@ NAME = "Claude (Anthropic)"
 KEY_NAME = "ANTHROPIC_API_KEY"
 URL = "https://api.anthropic.com/v1/messages"
 MODELS_URL = "https://api.anthropic.com/v1/models/"  # Add a model name to look it up. This is free.
+PAYS_TO_SAVE = True
+CACHE_NOTE = ("You mark what to keep, with cache_control. It is kept for 5 minutes, and each use starts the clock again. "
+              "Saving it costs 25% more than reading it normally. Reading it back costs 95% less.")
 
 
 def headers(key):
@@ -45,6 +48,18 @@ def read_usage(reply):
         "thinking": thinking,
         "output": usage["output_tokens"] - (thinking or 0),
     }
+
+
+# ---------- A long text that many questions share ----------
+
+def build_question(key, model, instructions, question, max_tokens):
+    body = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "system": [{"type": "text", "text": instructions, "cache_control": {"type": "ephemeral"}}],
+        "messages": [{"role": "user", "content": question}],
+    }
+    return URL, headers(key), body
 
 
 # ---------- Several steps ----------

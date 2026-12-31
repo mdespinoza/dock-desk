@@ -16,6 +16,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import caching
 import practice
 import settings
 import stats
@@ -170,6 +171,14 @@ def continue_job(job_id, approved):
     return result
 
 
+def ask_handbook(provider_id, number):
+    """One question for the caching example. caching.py explains it."""
+    key = saved_key(PROVIDERS[provider_id].KEY_NAME)
+    if not key:
+        raise ValueError("Press Keys to add an API key first.")
+    return caching.ask(provider_id, key, number, send)
+
+
 def explain(error):
     """Turn an error into a sentence that a person can act on."""
     if isinstance(error, urllib.error.HTTPError):
@@ -226,6 +235,8 @@ def preview(email_name):
             "name": provider.NAME,
             "sort": make_request(provider_id, "YOUR-KEY", None, email_text),
             "steps": first_step,
+            "caching": provider.build_question("YOUR-KEY", settings.MODELS[provider_id], caching.instructions(),
+                                               caching.QUESTIONS[0], settings.MAX_TOKENS),
         })
     return {"companies": result}
 
@@ -241,6 +252,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply_json(200, setup())
         elif self.path == "/api/keys":
             self.reply_json(200, list_keys())
+        elif self.path == "/api/caching":
+            self.reply_json(200, caching.estimate())
         else:
             self.reply_json(404, {"error": "Not found."})
 
@@ -261,6 +274,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if self.path == "/api/keys/check":
                 self.reply_json(200, check_key(data["provider"]))
+                return
+            if self.path == "/api/caching":
+                self.reply_json(200, ask_handbook(data["provider"], data["number"]))
                 return
             if data["email"] not in read_inbox():
                 raise ValueError("That email is not in the inbox folder.")
