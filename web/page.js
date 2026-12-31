@@ -25,18 +25,18 @@ const choice = mail => ({ email: mail.name, provider: company().id, key: $("key"
 function pickCompany(provider) {
   picked = provider;
   const practice = provider.id === "practice";
-  [...$("companies").children].forEach((b, i) => b.setAttribute("aria-checked", providers[i] === provider));
-  $("keys").hidden = practice;
+  $("company").replaceChildren(...providers.map(p => new Option(p.has_key ? p.name : `${p.name}: no key yet`, p.id, false, p === provider)));
+  $("model").hidden = practice;
+  $("key").hidden = provider.has_key;
   $("key").value = "";
-  $("key").placeholder = provider.has_key ? "Using saved key" : "Paste a key";
   $("model").value = provider.model;
   $("about").textContent = practice
-    ? "No key needed. Answers were written ahead of time, not by an AI."
-    : provider.has_key ? "Your key goes only to this company." : "Not saved here. Press Keys to save it.";
+    ? "Answers were written ahead of time, not by an AI."
+    : provider.has_key ? "Your saved key goes only to this company." : "Press Keys to save a key, or paste one here to use it until you refresh the page.";
 }
 
 function setBusy(value) {
-  document.querySelectorAll("header button, header input, #all, .actions button").forEach(b => b.disabled = value);
+  document.querySelectorAll("header button, .who select, .who input, #all, .actions button").forEach(b => b.disabled = value);
 }
 
 // ---------- The line at the bottom ----------
@@ -554,6 +554,34 @@ async function runCaching(one) {
   drawCaching();
 }
 
+// ---------- The welcome window: practice mode, or your own keys ----------
+
+let fromWelcome = false;
+const withKey = () => providers.filter(p => p.id !== "practice" && p.has_key);
+
+function welcome() {
+  if (sessionStorage.getItem("welcomed")) return;  // Once for each tab, so a refresh does not ask again.
+  const saved = withKey().map(p => p.name.split(" ")[0]);
+  $("startKeysAbout").textContent = saved.length ? `Saved on this computer: ${saved.join(", ")}. Real calls cost a little.` : "Claude, OpenAI or Gemini. Real answers, and each call costs a little.";
+  $("startPractice").onclick = () => $("welcome").close();
+  $("startKeys").onclick = () => {
+    $("welcome").close();
+    if (saved.length) return pickCompany(withKey()[0]);
+    fromWelcome = true;
+    openKeys().catch(error => say(error.message, "bad"));
+  };
+  $("welcome").onclose = () => sessionStorage.setItem("welcomed", "yes");
+  $("welcome").showModal();
+}
+
+function keysClosed() {
+  // After the welcome window, start with the company whose key you just saved.
+  if (fromWelcome && withKey().length) pickCompany(withKey()[0]);
+  fromWelcome = false;
+  drawPick();  // A new key opens more choices in the other windows too.
+  if (example) drawCaching();
+}
+
 // ---------- Did the code change while the app was running? ----------
 
 async function checkCode() {
@@ -566,12 +594,7 @@ async function checkCode() {
 async function start() {
   const data = await ask("/api/setup");
   providers = data.providers;
-  for (const provider of providers) {
-    const button = make("button", provider.name.split(" ")[0]);
-    button.setAttribute("role", "radio");
-    button.onclick = () => pickCompany(provider);
-    $("companies").append(button);
-  }
+  $("company").onchange = () => pickCompany(providers.find(p => p.id === $("company").value));
   pickCompany(providers[0]);
   mails = Object.entries(data.emails).map(readMail);
   for (const mail of mails) {
@@ -592,12 +615,13 @@ async function start() {
   $("openKeys").onclick = () => openKeys().catch(error => say(error.message, "bad"));
   window.onfocus = checkCode;  // You may have just come back from the terminal.
   checkCode();
+  welcome();
   $("tabCaching").onclick = () => drawRequests("caching");
   $("openCaching").onclick = () => openCaching().catch(error => say(error.message, "bad"));
   $("closeCaching").onclick = () => $("cachingDialog").close();
   $("openCompare").onclick = openCompare;
   $("closeCompare").onclick = () => $("compareDialog").close();
-  $("keyDialog").onclose = () => { drawPick(); if (example) drawCaching(); };  // A new key opens more choices.
+  $("keyDialog").onclose = keysClosed;
   $("closeKeys").onclick = () => $("keyDialog").close();
   $("close").onclick = () => $("dialog").close();
 }

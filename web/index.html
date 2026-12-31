@@ -10,12 +10,6 @@
 <body>
 <header>
   <h1>Dock Desk</h1>
-  <div id="companies" role="radiogroup" aria-label="Who does the work?"></div>
-  <div id="keys" hidden>
-    <input id="key" type="password" aria-label="API key" autocomplete="off" spellcheck="false">
-    <input id="model" aria-label="Model" spellcheck="false">
-  </div>
-  <p id="about"></p>
   <button id="openCaching">Caching</button>
   <button id="openKeys">Keys</button>
 </header>
@@ -32,6 +26,13 @@
       <h2 id="subject"></h2>
       <div id="text"></div>
     </article>
+    <div class="who">
+      <label for="company">Who does the work?</label>
+      <select id="company"></select>
+      <input id="model" aria-label="Model" spellcheck="false">
+      <input id="key" type="password" aria-label="API key" placeholder="Paste a key" autocomplete="off" spellcheck="false">
+      <p id="about"></p>
+    </div>
     <div class="actions">
       <button class="go" id="solve">Solve step by step</button>
       <button id="sort">Sort this email</button>
@@ -49,6 +50,16 @@
 <p id="stale" role="status" hidden>The code changed. Stop the app with Control + C, start it again, then refresh this page.</p>
 
 <footer><span id="dot"></span><span id="status" role="status"></span><span id="usage"></span></footer>
+
+<dialog id="welcome">
+  <h2>Welcome to Dock Desk</h2>
+  <p>A small shipping inbox that shows how a program works with an AI. How do you want to start?</p>
+  <div class="ways">
+    <button id="startPractice"><strong>Practice mode</strong><span>No key and no cost. The answers were written ahead of time.</span></button>
+    <button id="startKeys"><strong>Use my API keys</strong><span id="startKeysAbout"></span></button>
+  </div>
+  <p class="small">You can switch at any time in the menu under the email.</p>
+</dialog>
 
 <dialog id="keyDialog">
   <div class="bar"><h2>Your API keys</h2><button id="closeKeys">Close</button></div>

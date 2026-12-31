@@ -23,7 +23,7 @@ cd dock-desk
 python3 app.py
 ```
 
-On Windows, type `python app.py`. A page opens in your browser. Open Dana's email and press **Solve step by step**. To stop the app, press Control + C.
+On Windows, type `python app.py`. A page opens in your browser. Choose **Practice mode**, open Dana's email and press **Solve step by step**. To stop the app, press Control + C.
 
 ## What you can learn here
 
@@ -152,8 +152,8 @@ Practice mode needs no key. To see a real AI do the work, bring a key from one c
 
 Then do one of these:
 
-- **Save it in the app.** Press **Keys**, paste your key and press **Save**. Press **Check** to see if it works. The check is free. You can replace or remove the key there too.
-- **Use it once.** Pick a company and paste the key at the top of the page. It is gone when you close or refresh the page.
+- **Save it in the app.** Press **Keys**, paste your key and press **Save**. Press **Check** to see if it works. The check is free. You can replace or remove the key there too. Then pick the company in the **Who does the work?** menu under the email.
+- **Use it once.** Under the email, pick a company in the **Who does the work?** menu and paste the key beside it. It is gone when you close or refresh the page.
 
 A saved key goes into a file named `.env` in this folder. Git ignores that file, and the app refuses to save a key if that protection is missing. The file is not encrypted, so do not save a key on a shared computer.
 
