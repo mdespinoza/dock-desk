@@ -11,7 +11,7 @@ ORDERS = {
     "SH-1051": "4 desks. On a truck that leaves at noon today.",
 }
 STOCK = {"bottled water": 6, "paper": 90, "forklift parts": 3}
-TRUCKS = {"Truck 4": "Free now. Can arrive by 2 PM today.", "Truck 7": "Free tomorrow at 9 AM."}
+TRUCKS = {"Truck 4": "Free now. Can arrive by 2 PM today.", "Truck 7": "Free tomorrow at 9 AM.", "Truck 9": "Free today at 1 PM."}
 
 
 def look_up_order(order_number):
