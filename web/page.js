@@ -44,6 +44,7 @@ function setBusy(value) {
 function say(words, kind = "") {
   $("status").textContent = words;
   $("dot").className = kind;
+  pipFeels(kind);
 }
 
 function count({ tokens_in = 0, tokens_out = 0 }) {
@@ -227,6 +228,10 @@ async function sortAll() {
   if (sorting) return $("sortDialog").showModal();  // It was hidden. Show it again.
   sorting = true;
   let stop = false, finished = 0, now = null;
+  const rider = makePip(), lane = wrap("lane", rider), top = make("div");
+  $("sortTop").replaceChildren(top, lane, meter(0, "big"), make("p"));
+  rider.go(0, 0);
+  rider.feel("busy");
   mails.forEach(mail => mail.cost = 0);
   const rows = new Map(mails.map(mail => [mail, { state: "wait", row: make("button") }]));
 
@@ -243,10 +248,8 @@ async function sortAll() {
     const practice = company().id === "practice", ended = mails.filter(m => rows.get(m).state === "done");
     const costs = mails.map(m => m.cost || 0), cost = mails.some(m => m.cost === null) ? null : costs.reduce((a, b) => a + b, 0);
     $("sortTitle").textContent = sorting ? "Sorting the inbox" : finished === mails.length ? "The inbox is sorted" : mails.some(m => rows.get(m).state === "skip") ? "Sorting stopped" : "Sorted, with a problem";
-    $("sortTop").replaceChildren(
-      wrap("budget", make("span", now ? `${practice ? "Practice mode" : company().name} is working on “${now.subject}”` : ended.length ? `${ended.filter(m => m.answer.urgent).length} urgent today. Click an email to open its reply.` : "No emails were sorted."), make("strong", `${finished} of ${mails.length}`)),
-      meter(finished / mails.length, "big"),
-      make("p", practice ? "Practice mode uses no tokens and costs nothing." : `${tokens.toLocaleString()} tokens${sorting ? " so far" : ""}${tokens ? `, about ${dollars(cost)}` : ""}`));
+    top.replaceChildren(wrap("budget", make("span", now ? `${practice ? "Practice mode" : company().name} is working on “${now.subject}”` : ended.length ? `${ended.filter(m => m.answer.urgent).length} urgent today. Click an email to open its reply.` : "No emails were sorted."), make("strong", `${finished} of ${mails.length}`)));
+    $("sortTop").lastChild.textContent = practice ? "Practice mode uses no tokens and costs nothing." : `${tokens.toLocaleString()} tokens${sorting ? " so far" : ""}${tokens ? `, about ${dollars(cost)}` : ""}`;
   };
   const watch = (mail, state, time) => {
     if (stop && state === "busy") return false;
@@ -255,7 +258,10 @@ async function sortAll() {
     if (state === "done") finished++;
     drawOne(mail);
     if (state === "busy") { drawTop(); rows.get(mail).row.scrollIntoView({ block: "nearest" }); }
-    else $("sortTop").querySelector(".meter i").style.width = `${100 * finished / mails.length}%`;
+    else {
+      $("sortTop").querySelector(".meter i").style.width = `${100 * finished / mails.length}%`;
+      rider.go(finished / mails.length);
+    }
     return true;
   };
 
@@ -278,6 +284,7 @@ async function sortAll() {
   await work;
   sorting = false;
   now = null;
+  rider.feel(finished === mails.length ? "done" : "bad");
   for (const [mail, one] of rows) if (one.state === "wait") { one.state = "skip"; drawOne(mail); }
   drawTop();
   $("all").textContent = "Sort all";

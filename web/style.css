@@ -24,7 +24,7 @@ input { font:15px var(--mono); height:36px; width:180px; padding:0 12px; color:v
 .bar { display:flex; align-items:center; justify-content:space-between; gap:12px; height:56px; padding:0 18px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--panel); z-index:1; }
 
 /* ---------- Top and bottom ---------- */
-header { display:flex; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid var(--line); background:var(--panel); } header h1 { margin-right:auto; }
+header { display:flex; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid var(--line); background:var(--panel); } #ice { flex:1; align-self:stretch; min-width:40px; margin:0 14px; position:relative; }
 footer { display:flex; align-items:center; gap:10px; padding:0 18px; border-top:1px solid var(--line); background:var(--panel); font-size:15px; color:var(--soft); }
 #dot { width:8px; height:8px; border-radius:50%; background:#6c7482; } #dot.busy { background:var(--blue); animation:pulse 1s infinite alternate; } #dot.wait { background:var(--amber); } #dot.done { background:var(--green); } #dot.bad { background:var(--red); }
 #usage { margin-left:auto; font:14px var(--mono); }
@@ -106,6 +106,23 @@ table { width:100%; border-collapse:collapse; margin-top:10px; font-variant-nume
 #sortRows button { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:1px 14px; width:100%; height:auto; padding:12px 18px; text-align:left; white-space:normal; font-weight:400; font-size:16px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; transition:background .2s; } #sortRows button:hover { background:var(--raised); } #sortRows button:last-child { border-bottom:0; }
 #sortRows strong { font-weight:550; } #sortRows p { grid-column:2 / -1; color:var(--soft); } #sortRows .topic { display:flex; align-items:center; gap:10px; color:var(--soft); font-size:15px; } #sortRows small { font:13px var(--mono); }
 #sortRows i { width:22px; height:22px; margin-top:1px; border-radius:50%; border:2px solid var(--edge); } #sortRows .wait, #sortRows .skip { opacity:.55; } #sortRows .busy { background:var(--raised); } #sortRows .busy i { border-top-color:var(--blue); animation:spin .8s linear infinite; } #sortRows .bad p { color:var(--red); }
+
+/* ---------- The penguin ---------- */
+.pip { position:absolute; bottom:-1px; left:0; width:36px; height:42px; padding:0; border:0; background:none; overflow:visible; transition:left linear; } .pip:hover:not(:disabled) { background:none; } .pip:disabled { opacity:1; } .pip svg { display:block; width:36px; height:39px; margin-top:3px; overflow:visible; }
+.pip .coat { fill:#39424f; stroke:#77849a; stroke-width:1; } .pip .wing { fill:#2c343f; stroke:#77849a; stroke-width:1; } .pip .front { fill:#f4f5f7; } .pip .eyes { fill:#0a0b0d; } .pip .beak, .pip .foot { fill:var(--amber); }
+.pip * { transform-box:fill-box; } .pip .body { transform-origin:50% 100%; } .pip .wing.left { transform-origin:90% 8%; } .pip .wing.right { transform-origin:10% 8%; } .pip .eyes { transform-origin:center; animation:blink 4.5s infinite; }
+.pip.walk .body { animation:waddle .5s infinite alternate ease-in-out; } .pip.walk .foot { animation:step .5s infinite alternate ease-in-out; } .pip.walk .foot.right { animation-direction:alternate-reverse; }
+.pip.tap .foot.right { animation:step .3s infinite alternate; } .pip.tap .body { animation:look 2s infinite ease-in-out; }
+.pip.dance .body { animation:groove .9s infinite ease-in-out; } .pip.dance svg { animation:bounce .45s infinite alternate ease-out; } .pip.dance .wing.left { animation:flapL .45s infinite alternate ease-in-out; } .pip.dance .wing.right { animation:flapR .45s infinite alternate ease-in-out; } .pip.dance .foot { animation:step .45s infinite alternate; } .pip.dance .foot.right { animation-direction:alternate-reverse; }
+.pip.jump svg { animation:flip .8s 3 ease-in-out; } .pip.wave .wing.right { animation:hello .3s infinite alternate ease-in-out; } .pip.wave .body { transform:rotate(-5deg); }
+.pip.slide svg { animation:slide 2.4s ease-in-out; } .pip.sad .body { transform:rotate(7deg) scaleY(.93); transition:transform .4s; } .pip.sad .wing { transform:scaleY(.9); }
+.lane { position:relative; height:46px; margin-top:4px; } .lane + .meter.big { margin-top:0; }
+@keyframes blink { 0%, 94%, 100% { transform:none; } 97% { transform:scaleY(.1); } }
+@keyframes waddle { from { transform:rotate(-7deg); } to { transform:rotate(7deg); } } @keyframes step { from { transform:none; } to { transform:translateY(-3px); } } @keyframes look { 0%, 100% { transform:rotate(-3deg); } 50% { transform:rotate(3deg); } }
+@keyframes groove { 0%, 100% { transform:rotate(-13deg); } 25% { transform:scale(1.06,.9); } 50% { transform:rotate(13deg); } 75% { transform:scale(1.06,.9); } } @keyframes bounce { to { transform:translateY(-5px); } }
+@keyframes flapL { from { transform:rotate(10deg); } to { transform:rotate(95deg); } } @keyframes flapR { from { transform:rotate(-95deg); } to { transform:rotate(-10deg); } } @keyframes hello { from { transform:rotate(-105deg); } to { transform:rotate(-140deg); } }
+@keyframes flip { 0%, 100% { transform:none; } 50% { transform:translateY(-14px) rotateY(180deg); } }
+@keyframes slide { 0%, 100% { transform:none; } 20% { transform:translate(calc(6px*var(--way)),8px) rotate(calc(82deg*var(--way))); } 55% { transform:translate(calc(120px*var(--way)),8px) rotate(calc(82deg*var(--way))); } 75% { transform:translate(calc(120px*var(--way)),0); } }
 
 /* ---------- Usage ---------- */
 .meter { display:block; height:8px; border-radius:4px; background:#6aa5ff2b; overflow:hidden; } .meter i { display:block; height:100%; border-radius:4px; background:var(--blue); transition:width .4s; }

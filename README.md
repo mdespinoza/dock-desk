@@ -196,7 +196,7 @@ An API account is usually separate from a chat subscription and has its own bill
 | `practice.py` | The answers for practice mode, written ahead of time |
 | `inbox/` | The made-up emails. Add your own `.txt` file and refresh the page. |
 | `app.py` | Runs the page and sends the requests |
-| `web/` | The page you see. `page.js` runs the buttons, and `style.css` sets the look. |
+| `web/` | The page you see. `page.js` runs the buttons, `style.css` sets the look, and `penguin.js` is Pip, who dances when a job is done. Click Pip for a trick. |
 | `docs/` | The moving pictures in this README |
 | `tests/` | Checks that run without a key |
 | `GIT_DEMO.md` | A step-by-step tour of Git, using this folder |

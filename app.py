@@ -32,6 +32,7 @@ PORT = 8000
 WEB_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/penguin.js": ("penguin.js", "text/javascript; charset=utf-8"),
     "/page.js": ("page.js", "text/javascript; charset=utf-8"),
     "/fonts/geist.woff2": ("fonts/geist.woff2", "font/woff2"),
     "/fonts/geist-mono.woff2": ("fonts/geist-mono.woff2", "font/woff2"),
