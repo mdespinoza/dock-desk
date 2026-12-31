@@ -74,6 +74,12 @@ class ProviderTests(unittest.TestCase):
                 sent = json.dumps(send.call_args[0][2])
                 self.assertLess(sent.index("STAFF HANDBOOK"), sent.index("How do we pack a mirror?"))
 
+    def test_changed_code_asks_for_a_restart(self):
+        with patch.dict(app.STARTED_WITH, app.read_code()):
+            self.assertFalse(app.needs_restart())
+            app.STARTED_WITH["settings.py"] = b"older"
+            self.assertTrue(app.needs_restart())
+
     def test_companies_can_be_compared_with_only_the_saved_keys(self):
         for name in PROVIDERS:  # The Compare screen sends no key and no model.
             with self.subTest(name), patch.object(app, "saved_key", return_value="saved-key"), \

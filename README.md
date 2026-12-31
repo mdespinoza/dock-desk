@@ -9,7 +9,7 @@
 
 A customer's water is late. The AI looks into it one step at a time. Before anything is booked, the program stops and waits for a person.
 
-<p><img src="docs/demo.gif" width="100%" alt="The app solves an email. It looks up the order, checks the stock, finds a truck, waits for a person to press Yes, and drafts a reply. Then it shows the same request written for Claude, OpenAI and Gemini."></p>
+<p><img src="docs/demo.gif" width="100%" alt="The app solves an email. It looks up the order, checks the stock, finds a truck, waits for a person to press Yes, and drafts a reply. Then it shows the same request written for Claude, OpenAI and Gemini, and what caching saves."></p>
 
 *Filmed in practice mode, where the AI's part is written ahead of time.*
 
@@ -100,6 +100,10 @@ A step-by-step job makes several calls, so it ends with a table and a total. An 
 
 An AI remembers nothing between calls. If five questions need the same long handbook, the program sends the handbook five times and pays for it five times. With **caching**, the company keeps the handbook ready for a few minutes and charges much less to read it again.
 
+<p><img src="docs/caching.png" width="100%" alt="The Caching screen. Five questions about the same handbook cost 67 percent less with caching. The first question costs more, and every later one costs far less."></p>
+
+*An estimate from the price list.*
+
 Press **Caching** to see it. Without a key, the app works out an estimate from the price list. With a saved key, press **Ask all five for real** and watch the tokens move from "saved" to "read". The app sends each question once. "Without caching" is the cost of those same tokens at the normal price, so nothing else can change the result.
 
 | | Claude | OpenAI | Gemini |
@@ -129,6 +133,8 @@ One run is not a fair test. Times change from run to run, and the companies' def
 This repo looks like a real team worked on it, so that you can practice what real teams do.
 
 <p><img src="docs/branches.svg" width="100%" alt="A map of the branches. Pirate-replies conflicts with formal-replies, add-truck-9 with truck-7-repair, and remove-vague-email with add-phone-number. Cost-counter goes in cleanly. Agent-fix-title should not be merged."></p>
+
+*The newest saves are on `main`, after the point where the branches split. They are not drawn here.*
 
 **[Take the 20-minute tour of Git](GIT_DEMO.md).** You will find out who wrote a line and why, settle three conflicts, and catch a change that nobody mentioned. One command puts everything back.
 

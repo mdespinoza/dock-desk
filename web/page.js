@@ -174,12 +174,14 @@ function callTable(calls) {
 // ---------- Job 1: sort an email. One question, one answer. ----------
 
 async function sortMail(mail) {
+  mail.cost = 0;
   clear(mail, make("p", "Sorting…", "empty"));
   note(mail, "program", "Program sends", "The instructions, the email and the answer shape");
   try {
     const result = await ask("/api/sort", choice(mail));
     count(result);
     const a = mail.answer = result.answer;
+    if (result.call) mail.cost = result.call.cost;
     note(mail, "ai", company().id === "practice" ? "Practice answer comes back" : "AI answers", a);
     mail.view.replaceChildren(
       table([["Topic", capital(a.category)], ["Order", a.order_number || "None given"], ["Urgent today", a.urgent ? make("span", "Yes", "pill") : "No"], ["Summary", a.summary]]),
@@ -191,6 +193,7 @@ async function sortMail(mail) {
   } catch (error) {
     mail.view.replaceChildren(make("p", error.message, "error"));
     noteCall(mail, error.call, 1);
+    if (error.call) mail.cost = error.call.cost;
     return error.call ? false : "stop";  // No reply at all. The next email would fail the same way.
   }
 }
@@ -198,13 +201,14 @@ async function sortMail(mail) {
 async function sortMany(chosen) {
   begin(chosen.length > 1 ? "Sorting the inbox" : "Sorting one email");
   let done = 0;
-  let stopped = false;
+  let stopped = false, spent = 0;
   for (const mail of chosen) {
     const result = await sortMail(mail);
     if (result === true) done++;
+    spent = mail.cost === null || spent === null ? null : spent + mail.cost;
     if (stopped = result === "stop") { openMail(mail); break; }
   }
-  say(`Sorted ${done} of ${chosen.length}${stopped && chosen.length > 1 ? ". Stopped at the first problem." : ""}`, done === chosen.length ? "done" : "bad");
+  say(`Sorted ${done} of ${chosen.length}${stopped && chosen.length > 1 ? ". Stopped at the first problem." : ""}${spent ? `, about ${dollars(spent)}` : ""}`, done === chosen.length ? "done" : "bad");
   setBusy(false);
 }
 
@@ -523,7 +527,14 @@ function drawCaching() {
     add("td", question, tokens(row, "input"), tokens(row, "cache_write"), tokens(row, "cache_read"), dollars(row.without), dollars(row.with));
     if (row.with > row.without) list.lastChild.lastChild.className = "more";
   });
-  const parts = [line, top];
+  // The first question saves the handbook. Every later one reads it back.
+  const [first, next] = shown.rows, growth = wrap("growth", make("span", "Estimate for"));
+  if (first.with !== null) for (const n of [1, 2, 5, 20, 100]) {
+    const change = Math.round(100 * ((first.with + (n - 1) * next.with) / (first.without + (n - 1) * next.without) - 1));
+    growth.append(wrap("", make("span", n === 1 ? "1 question" : `${n} questions`), make("strong", change > 0 ? `${change}% more` : change < 0 ? `${-change}% less` : "No change", change > 0 ? "more" : change < 0 ? "good" : "")));
+  }
+
+  const parts = [line, top, growth];
   if (real?.error) parts.push(make("p", real.error, "error"));
   parts.push(list, make("p", `${shown.note} The three middle columns count tokens read. Written tokens cost the same either way, and both prices include them.`));
   $("caching").replaceChildren(...parts);
@@ -541,6 +552,13 @@ async function runCaching(one) {
   } catch (error) { one.real.error = error.message; }
   one.real.busy = false;
   drawCaching();
+}
+
+// ---------- Did the code change while the app was running? ----------
+
+async function checkCode() {
+  try { $("stale").hidden = !(await ask("/api/restart")).needed; }
+  catch { $("stale").hidden = true; }
 }
 
 // ---------- Start ----------
@@ -572,6 +590,8 @@ async function start() {
   $("tabSort").onclick = () => drawRequests("sort");
   $("tabSteps").onclick = () => drawRequests("steps");
   $("openKeys").onclick = () => openKeys().catch(error => say(error.message, "bad"));
+  window.onfocus = checkCode;  // You may have just come back from the terminal.
+  checkCode();
   $("tabCaching").onclick = () => drawRequests("caching");
   $("openCaching").onclick = () => openCaching().catch(error => say(error.message, "bad"));
   $("closeCaching").onclick = () => $("cachingDialog").close();

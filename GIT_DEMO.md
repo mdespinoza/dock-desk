@@ -4,7 +4,7 @@ About 20 minutes. You need no API key. Practice mode is enough. Short on time? D
 
 Open a terminal **in this folder**. If a list fills the screen and does not go away, press `q`.
 
-After you change a `.py` file or switch branches, stop the app with Control + C and start it again.
+After you change a `.py` file or switch branches, stop the app with Control + C and start it again. If you forget, the page reminds you when you come back to it.
 
 **Did you clone this from GitHub?** A new clone shows only `main`. This brings in everyone's branches:
 
@@ -40,6 +40,8 @@ git shortlog -sn --all
 ```
 
 The first command draws every save, with the name of the person who made it. The lines on the left are branches splitting off and coming back. The second counts the saves for each person.
+
+The newest saves are only on `main`. The open branches split off before them, and that is normal. Git can still bring a branch in when `main` has moved on.
 
 ## 2. Ask who wrote a line, and why
 
@@ -79,7 +81,7 @@ git branch --format="%(refname:short)  %(authorname)"
 git switch pirate-replies
 ```
 
-Restart the app and sort an email. The reply now talks like a pirate. Go back, and it is normal again:
+Restart the app, refresh the page and sort an email. The reply now talks like a pirate. Some buttons are missing, because Nina started this branch before they were added. Go back, and it is normal again:
 
 ```
 git switch main

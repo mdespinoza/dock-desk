@@ -36,6 +36,7 @@ WEB_FILES = {
     "/fonts/geist.woff2": ("fonts/geist.woff2", "font/woff2"),
     "/fonts/geist-mono.woff2": ("fonts/geist-mono.woff2", "font/woff2"),
 }
+STARTED_WITH = {}  # What the Python files said when the app started
 JOBS = {}  # The step-by-step jobs that are not finished yet
 
 
@@ -43,6 +44,15 @@ JOBS = {}  # The step-by-step jobs that are not finished yet
 
 def read_inbox():
     return {f.name: f.read_text(encoding="utf-8") for f in sorted((HERE / "inbox").glob("*.txt"))}
+
+
+def read_code():
+    return {f.relative_to(HERE).as_posix(): f.read_bytes() for f in [*HERE.glob("*.py"), *HERE.glob("providers/*.py")]}
+
+
+def needs_restart():
+    """Python reads its files once, when the app starts. True if you changed one or switched branches since then."""
+    return bool(STARTED_WITH) and read_code() != STARTED_WITH
 
 
 def saved_key(name):
@@ -252,6 +262,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply_json(200, setup())
         elif self.path == "/api/keys":
             self.reply_json(200, list_keys())
+        elif self.path == "/api/restart":
+            self.reply_json(200, {"needed": needs_restart()})
         elif self.path == "/api/caching":
             self.reply_json(200, caching.estimate())
         else:
@@ -317,7 +329,9 @@ def main():
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:
-        sys.exit(f"Port {PORT} is busy. The app may already be running in another window.")
+        sys.exit(f"Port {PORT} is busy. Dock Desk may already be running. Open http://127.0.0.1:{PORT} to see it.\n"
+                 "To start it again, find the window where it runs, press Control + C there, and come back here.")
+    STARTED_WITH.update(read_code())
     address = f"http://127.0.0.1:{PORT}"
     print(f"Dock Desk is running at {address}\nPress Control + C to stop it.", flush=True)
     webbrowser.open(address)
