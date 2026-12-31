@@ -28,11 +28,11 @@ function pickCompany(provider) {
   [...$("companies").children].forEach((b, i) => b.setAttribute("aria-checked", providers[i] === provider));
   $("keys").hidden = practice;
   $("key").value = "";
-  $("key").placeholder = provider.has_key ? "Key found here" : "Paste your API key";
+  $("key").placeholder = provider.has_key ? "Using saved key" : "Paste a key";
   $("model").value = provider.model;
   $("about").textContent = practice
     ? "No key needed. Answers were written ahead of time, not by an AI."
-    : "Your key goes only to this company. It is not saved.";
+    : provider.has_key ? "Your key goes only to this company." : "A key pasted here is not saved. Press Keys to save one.";
 }
 
 function setBusy(value) {
@@ -265,6 +265,45 @@ async function showRequests() {
   $("dialog").showModal();
 }
 
+// ---------- The Keys screen: save, replace or remove a key on this computer ----------
+
+const WHERE = { claude: "https://platform.claude.com", openai: "https://platform.openai.com", gemini: "https://aistudio.google.com" };
+
+function drawKeys({ keys }) {
+  $("keyList").replaceChildren(...keys.map(item => {
+    const row = make("form"), name = make("label", item.name), box = make("input"), save = make("button", item.ending ? "Replace" : "Save"), remove = make("button", "Remove");
+    const state = make("span", item.ending ? `Saved, ends in ${item.ending}` : "No key yet", item.ending ? "state on" : "state");
+    Object.assign(box, { type: "password", id: `key-${item.id}`, autocomplete: "off", spellcheck: false, placeholder: item.ending ? "Paste a new key to replace it" : "Paste your key" });
+    name.htmlFor = box.id;
+    remove.type = "button";
+    remove.disabled = !item.ending;
+    const change = async key => {
+      row.querySelector(".error")?.remove();
+      try {
+        const result = await ask("/api/keys", { provider: item.id, key });
+        for (const one of result.keys) providers.find(p => p.id === one.id).has_key = Boolean(one.ending);
+        pickCompany(company());
+        drawKeys(result);
+      } catch (error) { row.append(make("p", error.message, "error")); }
+    };
+    row.onsubmit = event => { event.preventDefault(); if (box.value.trim()) change(box.value); else box.focus(); };
+    remove.onclick = () => change("");
+    row.append(name, state, box, save, remove);
+    if (item.locked) {
+      state.textContent = `Set outside this app, ends in ${item.ending}`;
+      box.disabled = save.disabled = remove.disabled = true;
+    } else if (!item.ending) {
+      row.append(Object.assign(make("a", "Get a key"), { href: WHERE[item.id], target: "_blank", rel: "noreferrer" }));
+    }
+    return row;
+  }));
+}
+
+async function openKeys() {
+  drawKeys(await ask("/api/keys"));
+  $("keyDialog").showModal();
+}
+
 // ---------- Start ----------
 
 async function start() {
@@ -293,6 +332,8 @@ async function start() {
   $("show").onclick = () => showRequests().catch(error => say(error.message, "bad"));
   $("tabSort").onclick = () => drawRequests("sort");
   $("tabSteps").onclick = () => drawRequests("steps");
+  $("openKeys").onclick = () => openKeys().catch(error => say(error.message, "bad"));
+  $("closeKeys").onclick = () => $("keyDialog").close();
   $("close").onclick = () => $("dialog").close();
 }
 start().catch(error => say(error.message, "bad"));

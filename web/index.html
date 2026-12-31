@@ -16,6 +16,7 @@
     <input id="model" aria-label="Model" spellcheck="false">
   </div>
   <p id="about"></p>
+  <button id="openKeys">Keys</button>
 </header>
 
 <div class="desk">
@@ -44,6 +45,13 @@
 </div>
 
 <footer><span id="dot"></span><span id="status" role="status"></span><span id="usage"></span></footer>
+
+<dialog id="keyDialog">
+  <div class="bar"><h2>Your API keys</h2><button id="closeKeys">Close</button></div>
+  <p>You need a key from only one company. Practice mode needs none.</p>
+  <div id="keyList"></div>
+  <p class="small">Keys are saved in a file named <code>.env</code> in this app's folder. Git ignores that file, so your keys stay off GitHub. They are not encrypted, so do not save a key on a shared computer.</p>
+</dialog>
 
 <dialog id="dialog">
   <div class="bar">

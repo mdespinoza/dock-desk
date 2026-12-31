@@ -65,6 +65,13 @@ li h3 { font-size:17px; line-height:26px; } li h3 code { font:14px var(--mono); 
 .approve { margin-top:10px; border:1px solid #ffb84d73; border-radius:12px; background:#ffb84d0f; padding:18px; } .approve dl { gap:5px 0; margin:12px 0 18px; } .approve strong { font-weight:600; } .approve button { margin-right:8px; }
 @keyframes spin { to { transform:rotate(1turn); } } @keyframes rise { from { opacity:0; transform:translateY(6px); } }
 
+/* ---------- The Keys screen ---------- */
+#keyDialog { width:min(720px,94vw); height:fit-content; }
+#keyList form { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:4px 8px; padding:16px 18px; border-top:1px solid var(--line); }
+#keyList label { font-weight:550; } #keyList .state { grid-column:2 / -1; text-align:right; color:var(--soft); font-size:15px; } #keyList .state.on { color:var(--green); }
+#keyList input { width:100%; } #keyList .error { grid-column:1 / -1; margin:4px 0 0; } #keyList a { color:var(--blue); font-size:15px; grid-column:1 / -1; justify-self:start; }
+.small { font-size:15px; border-top:1px solid var(--line); } code { font-family:var(--mono); color:var(--text); }
+
 /* ---------- Behind the scenes ---------- */
 #console { background:var(--panel); border-left:1px solid var(--line); }
 #log { padding:4px 18px 24px; } #log > p { color:var(--soft); padding-top:14px; }

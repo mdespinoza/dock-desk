@@ -190,22 +190,24 @@ This branch says it does one thing:
 git log -1 agent-fix-title
 ```
 
-Now look at what it really changed:
+Now look at what it really changed. The three dots mean "only what this branch did":
 
 ```
-git diff start-here agent-fix-title
+git diff main...agent-fix-title
 ```
 
 **What to find:** the title was fixed, as promised. But one line in `task.py` is gone too: "Never promise a refund." That is the line Raj added for a reason in step 2, and nobody mentioned it. It was planted here on purpose, so do not merge this branch.
 
 ## 10. Keep a secret out of Git
 
+In the app, press **Keys**, paste `not-a-real-key` for any company and press **Save**. The app writes it to a file named `.env`. Now ask Git what changed:
+
 ```
-cp .env.example .env
 git status
+git check-ignore -v .env
 ```
 
-Git does not mention `.env`, because `.gitignore` tells it not to look. That is how a key stays off GitHub. On older Windows terminals, use `copy` instead of `cp`.
+`status` does not mention `.env`. The second command shows why: a line in `.gitignore` tells Git not to look. That is how a key stays off GitHub. Press **Remove** when you are done.
 
 ## Start over
 

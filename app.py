@@ -7,6 +7,7 @@ It needs Python 3.9 or newer and nothing else.
 """
 import json
 import os
+import re
 import ssl
 import sys
 import urllib.error
@@ -46,13 +47,47 @@ def saved_key(name):
     """Look for a key on this computer: first in the environment, then in the .env file."""
     if os.environ.get(name):
         return os.environ[name]
-    env_file = HERE / ".env"
-    if env_file.exists():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            label, _, value = line.partition("=")
-            if label.strip() == name:
-                return value.strip().strip("\"'")
+    for line in read_env_file():
+        label, _, value = line.partition("=")
+        if label.strip() == name:
+            return value.strip().strip("\"'")
     return ""
+
+
+def read_env_file():
+    env_file = HERE / ".env"
+    return env_file.read_text(encoding="utf-8").splitlines() if env_file.exists() else []
+
+
+def save_key(name, key):
+    """Keep one key in the .env file, or remove it if the key is empty. Other lines stay as they are."""
+    key = key.strip()
+    if key and not re.fullmatch(r"[A-Za-z0-9._~+/=:-]{8,500}", key):
+        raise ValueError("That does not look like a key. Copy it again, with no spaces or line breaks.")
+    ignore_file = HERE / ".gitignore"
+    if key and not (ignore_file.exists() and ".env" in ignore_file.read_text(encoding="utf-8").splitlines()):
+        raise ValueError("Not saved. The .gitignore file must have a line that says .env, or Git could publish your key.")
+    lines = [line for line in read_env_file() if line.partition("=")[0].strip() != name]
+    if key:
+        lines.append(f"{name}={key}")
+    # 0o600 means that only you can open the file. Windows uses the folder's own rules instead.
+    with open(os.open(HERE / ".env", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as file:
+        file.write("".join(line + "\n" for line in lines))
+    os.chmod(HERE / ".env", 0o600)
+
+
+def list_keys():
+    """What the Keys screen shows. It gets the last four characters, never the whole key."""
+    result = []
+    for provider_id, provider in PROVIDERS.items():
+        key = saved_key(provider.KEY_NAME)
+        result.append({
+            "id": provider_id,
+            "name": provider.NAME,
+            "ending": key[-4:],
+            "locked": bool(os.environ.get(provider.KEY_NAME)),  # Set outside the app, so the app cannot change it.
+        })
+    return {"keys": result}
 
 
 # ---------- Talking to an AI company ----------
@@ -84,7 +119,7 @@ def sort_email(provider_id, key, model, email_name):
     provider = PROVIDERS[provider_id]
     key = key or saved_key(provider.KEY_NAME)
     if not key:
-        raise ValueError("Paste an API key first, or choose Practice mode.")
+        raise ValueError("Press Keys to add an API key first, or choose Practice mode.")
     reply = send(*make_request(provider_id, key, model, email_text))
     text, problem, tokens_in, tokens_out = provider.read_reply(reply)
     if problem:
@@ -97,7 +132,7 @@ def start_job(provider_id, key, model, email_name):
     if provider_id != "practice":
         key = key or saved_key(PROVIDERS[provider_id].KEY_NAME)
         if not key:
-            raise ValueError("Paste an API key first, or choose Practice mode.")
+            raise ValueError("Press Keys to add an API key first, or choose Practice mode.")
     job = steps.Job(provider_id, key, model or settings.MODELS.get(provider_id), email_name, read_inbox()[email_name], send)
     JOBS[job.id] = job
     while len(JOBS) > 20:  # Forget old jobs that nobody finished.
@@ -183,6 +218,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, (HERE / "web" / name).read_bytes(), kind)
         elif self.path == "/api/setup":
             self.reply_json(200, setup())
+        elif self.path == "/api/keys":
+            self.reply_json(200, list_keys())
         else:
             self.reply_json(404, {"error": "Not found."})
 
@@ -196,6 +233,10 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             if self.path == "/api/job/next":
                 self.reply_json(200, continue_job(data["job"], data.get("approved")))
+                return
+            if self.path == "/api/keys":
+                save_key(PROVIDERS[data["provider"]].KEY_NAME, data["key"])
+                self.reply_json(200, list_keys())
                 return
             if data["email"] not in read_inbox():
                 raise ValueError("That email is not in the inbox folder.")

@@ -103,8 +103,10 @@ Practice mode needs no key. To see a real AI do the work, bring a key from one c
 
 Then do one of these:
 
-- **Paste it into the page.** It is gone when you close or refresh the page.
-- **Keep it in a file.** Copy `.env.example`, name the copy `.env`, and add your key. Git ignores that file.
+- **Save it in the app.** Press **Keys**, paste your key and press **Save**. You can replace or remove it there too.
+- **Use it once.** Pick a company and paste the key at the top of the page. It is gone when you close or refresh the page.
+
+A saved key goes into a file named `.env` in this folder. Git ignores that file, and the app refuses to save a key if that protection is missing. The file is not encrypted, so do not save a key on a shared computer.
 
 An API account is usually separate from a chat subscription and has its own bill.
 

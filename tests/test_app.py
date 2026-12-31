@@ -3,7 +3,9 @@
 Run them with:   python3 -m unittest discover tests
 """
 import json
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -145,6 +147,47 @@ class TaskTests(unittest.TestCase):
         for wrong in ({}, {**ANSWER, "urgent": "yes"}, {**ANSWER, "category": "pizza"}):
             with self.subTest(wrong), self.assertRaises(ValueError):
                 task.check_answer(wrong)
+
+
+
+class KeyTests(unittest.TestCase):
+    """These use an empty folder, so they never touch your real .env file."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        (self.folder / ".gitignore").write_text(".env\n")
+        for change in (patch.object(app, "HERE", self.folder), patch.dict(os.environ)):
+            change.start()
+            self.addCleanup(change.stop)
+        for provider in PROVIDERS.values():
+            os.environ.pop(provider.KEY_NAME, None)
+
+    def test_save_replace_and_remove(self):
+        (self.folder / ".env").write_text("# my note\nOPENAI_API_KEY=other-key-1\n")
+        app.save_key("GEMINI_API_KEY", " first-key-1 \n")
+        app.save_key("GEMINI_API_KEY", "second-key-2")
+        self.assertEqual(app.saved_key("GEMINI_API_KEY"), "second-key-2")
+        app.save_key("GEMINI_API_KEY", "")
+        self.assertEqual((self.folder / ".env").read_text(), "# my note\nOPENAI_API_KEY=other-key-1\n")
+
+    def test_the_page_never_gets_the_whole_key(self):
+        app.save_key("ANTHROPIC_API_KEY", "a-long-secret-1234")
+        self.assertNotIn("secret", json.dumps(app.list_keys()))
+        self.assertEqual(app.list_keys()["keys"][0]["ending"], "1234")
+
+    def test_a_bad_key_is_refused(self):
+        for wrong in ("two words here", "good-key-1\nOTHER=x", "short", "x" * 501):
+            with self.subTest(wrong[:20]), self.assertRaises(ValueError):
+                app.save_key("OPENAI_API_KEY", wrong)
+        self.assertFalse((self.folder / ".env").exists())
+
+    def test_nothing_is_saved_if_git_would_see_it(self):
+        (self.folder / ".gitignore").write_text("__pycache__/\n")
+        with self.assertRaises(ValueError):
+            app.save_key("OPENAI_API_KEY", "a-long-secret-1234")
+        self.assertFalse((self.folder / ".env").exists())
 
 
 if __name__ == "__main__":
