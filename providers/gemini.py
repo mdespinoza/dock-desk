@@ -36,6 +36,18 @@ def read_reply(reply):
     return text, problem, usage["total_input_tokens"], usage["total_output_tokens"] + usage.get("total_thought_tokens", 0)
 
 
+def read_usage(reply):
+    """Google counts cached tokens inside input, but counts thinking apart from output."""
+    usage = reply["usage"]
+    cache_read = usage.get("total_cached_tokens")
+    return {
+        "input": usage["total_input_tokens"] - (cache_read or 0),
+        "cache_read": cache_read,
+        "thinking": usage.get("total_thought_tokens"),
+        "output": usage["total_output_tokens"],
+    }
+
+
 # ---------- Several steps ----------
 
 def start(message):

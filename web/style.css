@@ -65,6 +65,12 @@ li h3 { font-size:17px; line-height:26px; } li h3 code { font:14px var(--mono); 
 .approve { margin-top:10px; border:1px solid #ffb84d73; border-radius:12px; background:#ffb84d0f; padding:18px; } .approve dl { gap:5px 0; margin:12px 0 18px; } .approve strong { font-weight:600; } .approve button { margin-right:8px; }
 @keyframes spin { to { transform:rotate(1turn); } } @keyframes rise { from { opacity:0; transform:translateY(6px); } }
 
+/* ---------- What each call used ---------- */
+.after { margin-top:22px; } main .call { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:16px 18px; }
+.call h3 { font-size:16px; } .call p { color:var(--soft); font-size:14px; margin-top:12px; } .call dl { gap:5px 0; grid-template-columns:150px minmax(0,1fr); font-size:15px; } .call dl + dl { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); } .call dd { overflow-wrap:anywhere; }
+.tiles { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px; } .tiles > div { flex:1 1 86px; padding:9px 12px; border-radius:8px; background:var(--raised); } .tiles span { display:block; color:var(--soft); font-size:14px; } .tiles strong { font-weight:600; font-size:17px; white-space:nowrap; }
+table { width:100%; border-collapse:collapse; margin-top:10px; font-variant-numeric:tabular-nums; } th, td { padding:7px 0 7px 12px; text-align:right; border-bottom:1px solid var(--line); font-weight:400; } th:first-child, td:first-child { text-align:left; padding-left:0; } tr:first-child th { color:var(--soft); font-size:14px; } tr:last-child th { font-weight:600; border:0; }
+
 /* ---------- The Keys screen ---------- */
 #keyDialog { width:min(720px,94vw); height:fit-content; }
 #keyList form { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:4px 8px; padding:16px 18px; border-top:1px solid var(--line); }

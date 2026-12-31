@@ -3,6 +3,7 @@
 For one question and one answer:
     build_request   How does this company want to be asked?
     read_reply      Where does this company put the answer?
+    read_usage      How does it count the tokens we pay for?
 
 For work that takes several steps:
     start           How does a conversation begin?
@@ -25,3 +26,7 @@ PROVIDERS = {
 
 class NeedsAPerson(Exception):
     """The AI did not give a complete answer, so a person should look at this email."""
+
+    def __init__(self, message, call=None):
+        super().__init__(message)
+        self.call = call  # What the call used. You usually pay for it even when the answer is no good.

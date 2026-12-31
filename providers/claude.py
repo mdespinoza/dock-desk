@@ -33,6 +33,19 @@ def read_reply(reply):
     return text, problem, reply["usage"]["input_tokens"], reply["usage"]["output_tokens"]
 
 
+def read_usage(reply):
+    """Claude counts cached tokens apart from input. Thinking is part of output, so we split it off."""
+    usage = reply["usage"]
+    thinking = (usage.get("output_tokens_details") or {}).get("thinking_tokens")
+    return {
+        "input": usage["input_tokens"],
+        "cache_read": usage.get("cache_read_input_tokens"),
+        "cache_write": usage.get("cache_creation_input_tokens"),
+        "thinking": thinking,
+        "output": usage["output_tokens"] - (thinking or 0),
+    }
+
+
 # ---------- Several steps ----------
 
 def start(message):

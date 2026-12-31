@@ -13,7 +13,7 @@ async function ask(path, data) {
     reply = await fetch(path, data && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
   } catch { throw new Error("The app is not running. Start it again in the terminal."); }
   const result = await reply.json();
-  if (!reply.ok) throw new Error(result.error);
+  if (!reply.ok) throw Object.assign(new Error(result.error), { call: result.call });
   return result;
 }
 
@@ -126,6 +126,47 @@ function draft(mail, text) {
   return wrap("draft", wrap("", make("span", `Draft reply to ${mail.who}. Nothing is sent.`), copy), make("p", text));
 }
 
+// ---------- What each call used: cost, time and tokens ----------
+
+const KINDS = { input: "Input", cache_read: "Read from cache", cache_write: "Saved to cache", thinking: "Thinking", output: "Answer" };
+const dollars = cost => cost === null ? "Not known" : cost < 0.0001 ? "Under $0.0001" : `$${cost.toFixed(4)}`;
+const seconds = time => `${time.toFixed(1)} s`;
+const written = call => (call.tokens.output || 0) + (call.tokens.thinking || 0);
+const read = call => Object.values(call.tokens).reduce((a, b) => a + b, 0) - written(call);
+
+function tiles(kind, pairs) {
+  return wrap(kind, ...pairs.map(([label, value]) => wrap("", make("span", label), make("strong", value))));
+}
+
+// One card for one call. It goes in the panel on the right, and under the answer when an email is sorted.
+function callCard(call, title) {
+  const card = wrap("call", make("h3", title),
+    tiles("tiles", [["Cost", dollars(call.cost)], ["Time", seconds(call.seconds)], ["Tokens per s", call.speed === null ? "Not known" : call.speed.toLocaleString()]]),
+    table(Object.entries(call.tokens).map(([kind, number]) => [KINDS[kind], `${number.toLocaleString()} tokens`])),
+    table([["Model", call.model], ["Why it stopped", call.stopped]]));
+  card.append(make("p", call.cost === null ? "To see the cost, add this model's prices to stats.py." : "The cost is an estimate from the prices in stats.py."));
+  return card;
+}
+
+function noteCall(mail, call, number) {
+  if (!call) return;
+  const card = callCard(call, `Call ${number} used`);
+  card.style.setProperty("--who", COLORS.ai);
+  mail.log.append(card);
+  if (mail === open) $("console").scrollTop = $("console").scrollHeight;
+}
+
+// All the calls of one step-by-step job, with a total
+function callTable(calls) {
+  if (!calls.length) return make("p", "Practice mode made no calls to an AI, so this cost nothing.", "empty after");
+  const list = make("table"), sum = pick => calls.reduce((total, call) => total + pick(call), 0);
+  const row = (tag, ...cells) => { const line = make("tr"); line.append(...cells.map(cell => make(tag, cell))); list.append(line); };
+  row("th", "", "Cost", "Time", "Tokens in", "Tokens out");
+  calls.forEach((call, i) => row("td", `Call ${i + 1}`, dollars(call.cost), seconds(call.seconds), read(call).toLocaleString(), written(call).toLocaleString()));
+  row("th", "Total", dollars(calls.some(call => call.cost === null) ? null : sum(call => call.cost)), seconds(sum(call => call.seconds)), sum(read).toLocaleString(), sum(written).toLocaleString());
+  return wrap("call after", make("h3", "What this job used"), list, make("p", "Time is the wait for the AI only. The cost is an estimate from the prices in stats.py."));
+}
+
 // ---------- Job 1: sort an email. One question, one answer. ----------
 
 async function sortMail(mail) {
@@ -138,11 +179,14 @@ async function sortMail(mail) {
     note(mail, "ai", company().id === "practice" ? "Practice answer comes back" : "AI answers", a);
     mail.view.replaceChildren(
       table([["Topic", capital(a.category)], ["Order", a.order_number || "None given"], ["Urgent today", a.urgent ? make("span", "Yes", "pill") : "No"], ["Summary", a.summary]]),
-      draft(mail, a.suggested_reply));
+      draft(mail, a.suggested_reply),
+      result.call ? callCard(result.call, "What this call used") : callTable([]));
+    mail.view.lastChild.classList.add("after");
     drawRow(mail);
     return true;
   } catch (error) {
     mail.view.replaceChildren(make("p", error.message, "error"));
+    noteCall(mail, error.call, 1);
     return false;
   }
 }
@@ -190,7 +234,7 @@ function askPerson({ item, answer, details }) {
 
 async function solve(mail) {
   begin("Reading the email");
-  const list = make("ol"), practice = company().id === "practice", ai = practice ? "Practice script" : "AI";
+  const list = make("ol"), practice = company().id === "practice", ai = practice ? "Practice script" : "AI", calls = [];
   clear(mail, list);
   note(mail, "program", "Program sends", "The instructions, the email and the list of tools");
   try {
@@ -207,6 +251,8 @@ async function solve(mail) {
       count(step);
       state = step.state;
       if (step.who === "ai") {
+        if (step.call) calls.push(step.call);
+        noteCall(mail, step.call, calls.length);
         for (const call of step.calls) note(mail, "ai", `${ai} asks for a tool`, { tool: call.tool, ...call.details });
         steps = step.calls.map(call => addStep(list, call));
         if (steps.length) say(plain(steps[0].tool), "busy");
@@ -222,10 +268,14 @@ async function solve(mail) {
       }
       if (practice && state === "working") await pause(650);  // Slow enough to follow in class
     }
+    mail.view.append(callTable(calls));
     say("Reply is ready", "done");
   } catch (error) {
     list.querySelectorAll("li:not(.done):not(.no)").forEach(item => { item.className = "no"; item.querySelector(".approve")?.remove(); });
     mail.view.append(make("p", error.message, "error"));
+    if (error.call) calls.push(error.call);
+    noteCall(mail, error.call, calls.length);
+    if (calls.length) mail.view.append(callTable(calls));
     say("Stopped. A person should look at this one.", "bad");
   }
   setBusy(false);

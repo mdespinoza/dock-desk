@@ -93,7 +93,7 @@ git switch main
 | `truck-7-repair` | Grace | Truck 7 is in the shop | Conflicts with `add-truck-9` |
 | `remove-vague-email` | Raj | Deletes the last email | Conflicts with `add-phone-number` |
 | `add-phone-number` | Grace | Adds a phone number to that email | Conflicts with `remove-vague-email` |
-| `cost-counter` | Tom and Nina | Shows about how much each run costs | Goes in cleanly |
+| `cost-counter` | Tom and Nina | Adds a running total of the cost at the bottom of the page | Goes in cleanly |
 | `agent-fix-title` | Helper Bot | A small fix. See step 9. | Do not merge it |
 
 ## 5. Bring a branch in

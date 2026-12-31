@@ -47,13 +47,15 @@ class ProviderTests(unittest.TestCase):
         for name in PROVIDERS:
             with self.subTest(name), patch.object(app, "send", return_value=REPLIES[name]):
                 result = app.sort_email(name, "fake-key", "", "05_thank_you.txt")
-                self.assertEqual(result, {"answer": ANSWER, "tokens_in": 10, "tokens_out": 5})
+                self.assertEqual((result["answer"], result["tokens_in"], result["tokens_out"]), (ANSWER, 10, 5))
+                self.assertEqual(sum(result["call"]["tokens"].values()), 15)
 
     def test_a_cut_off_answer_goes_to_a_person(self):
         for name in PROVIDERS:
             with self.subTest(name), patch.object(app, "send", return_value={**REPLIES[name], **CUT_OFF[name]}):
-                with self.assertRaises(NeedsAPerson):
+                with self.assertRaises(NeedsAPerson) as caught:
                     app.sort_email(name, "fake-key", "", "05_thank_you.txt")
+                self.assertGreater(caught.exception.call["cost"], 0)  # A useless answer still costs money.
 
     def test_the_key_is_in_the_headers_and_never_in_the_body(self):
         for name in PROVIDERS:
@@ -188,6 +190,34 @@ class KeyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             app.save_key("OPENAI_API_KEY", "a-long-secret-1234")
         self.assertFalse((self.folder / ".env").exists())
+
+
+
+class StatsTests(unittest.TestCase):
+    """A call with 1,000 tokens in, 400 of them cached, and 300 out, 100 of them thinking."""
+    USAGE = {
+        "claude": {"input_tokens": 600, "cache_read_input_tokens": 400, "cache_creation_input_tokens": 0,
+                   "output_tokens": 300, "output_tokens_details": {"thinking_tokens": 100}},
+        "openai": {"input_tokens": 1000, "input_tokens_details": {"cached_tokens": 400, "cache_write_tokens": 0},
+                   "output_tokens": 300, "output_tokens_details": {"reasoning_tokens": 100}},
+        "gemini": {"total_input_tokens": 1000, "total_cached_tokens": 400, "total_output_tokens": 200, "total_thought_tokens": 100},
+    }
+
+    def test_every_company_is_sorted_into_the_same_kinds(self):
+        for name, provider in PROVIDERS.items():
+            with self.subTest(name):
+                tokens = provider.read_usage({"usage": self.USAGE[name]})
+                self.assertEqual({**tokens, "cache_write": 0},
+                                 {"input": 600, "cache_read": 400, "cache_write": 0, "thinking": 100, "output": 200})
+
+    def test_the_cost(self):
+        tokens = {"input": 600, "cache_read": 400, "thinking": 100, "output": 200}
+        self.assertAlmostEqual(app.stats.cost("claude-opus-5-6", tokens), (600 * 4 + 400 * 0.2 + 300 * 20) / 1e6)
+        self.assertIsNone(app.stats.cost("a-new-model", tokens))
+
+    def test_every_model_in_the_settings_has_prices(self):
+        for model in app.settings.MODELS.values():
+            self.assertIn(model, app.stats.PRICES)
 
 
 if __name__ == "__main__":

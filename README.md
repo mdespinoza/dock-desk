@@ -31,6 +31,7 @@ On Windows, type `python app.py`. A page opens in your browser. Open Dana's emai
 |---|---|---|
 | **APIs** | Press **Compare requests** and look at one job written three ways | [One job, three ways to ask](#one-job-three-ways-to-ask) |
 | **AI agents** | Say **No** when the program asks, and watch the reply change | [Who does what](#who-does-what) |
+| **Cost** | Use a real key, and read what each call used: cost, time, speed and kinds of tokens | [What a call costs](#what-a-call-costs) |
 | **Git** | Settle three conflicts between teammates | [The team and its branches](#the-team-and-its-branches) |
 
 ## One job, three ways to ask
@@ -80,6 +81,17 @@ sequenceDiagram
 ```
 
 Looking something up is harmless, so the program just does it. Booking changes something, so a person decides. That rule is in the code, in [`steps.py`](steps.py), and the AI cannot skip it.
+
+## What a call costs
+
+After every call to a real AI, the app shows:
+
+- **The cost.** An estimate in dollars, from the price list in [`stats.py`](stats.py). Your real bill is on the company's site.
+- **The time.** How long the AI took. Waiting for a person does not count.
+- **The tokens.** A token is a small piece of a word, and you pay for each one. The app shows what was read, what came from the cache, what the AI used for thinking, and what it wrote.
+- **The rest.** The speed, the model that answered and why it stopped.
+
+A step-by-step job makes several calls, so it ends with a table and a total. An answer that gets cut off still costs money, so the app shows those too. Practice mode makes no calls and costs nothing.
 
 ## The team and its branches
 
@@ -131,6 +143,7 @@ An API account is usually separate from a chat subscription and has its own bill
 | `task.py` | The instructions, and the exact shape every sorted answer must have |
 | `tools.py` | What the AI may ask for, and the made-up orders, stock and trucks |
 | `steps.py` | The step-by-step loop, and the stop for a person |
+| `stats.py` | The price list, and what each call used |
 | `providers/` | One short file for each company |
 | `practice.py` | The answers for practice mode, written ahead of time |
 | `inbox/` | The made-up emails. Add your own `.txt` file and refresh the page. |
@@ -144,6 +157,6 @@ In practice mode, the tools really run. Step by step works there for the emails 
 
 Run the checks with `python3 -m unittest discover tests`.
 
-Model names were checked on December 30, 2026. If a company says a model was not found, look up its current name and change it in `settings.py`.
+Model names were checked on December 30, 2026. If a company says a model was not found, look up its current name and change it in `settings.py`. Prices were checked the same day. They are in `stats.py`.
 
 </details>

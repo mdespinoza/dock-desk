@@ -11,6 +11,7 @@ import uuid
 
 import practice
 import settings
+import stats
 import task
 import tools
 from providers import PROVIDERS, NeedsAPerson
@@ -37,12 +38,14 @@ class Job:
         if self.turn >= settings.MAX_TURNS:
             raise NeedsAPerson(f"Stopped after {settings.MAX_TURNS} turns. A person should finish this one.")
         tokens_in = tokens_out = 0
+        call = None
         if self.provider:
-            reply = self.send(*self.provider.build_step(
-                self.key, self.model, task.step_instructions(), self.conversation, tools.TOOLS, settings.MAX_TOKENS))
+            request = self.provider.build_step(
+                self.key, self.model, task.step_instructions(), self.conversation, tools.TOOLS, settings.MAX_TOKENS)
+            reply, call = stats.timed_call(self.send, self.provider, self.model, request)
             new_items, calls, text, problem, tokens_in, tokens_out = self.provider.read_step(reply)
             if problem or not (calls or text):
-                raise NeedsAPerson(f"No complete answer ({problem or 'empty'}). A person should read this one.")
+                raise NeedsAPerson(f"No complete answer ({problem or 'empty'}). A person should read this one.", call)
             self.conversation += new_items
         else:
             calls, text = practice.next_step(self.email_name, self.turn, self.said_no)
@@ -56,6 +59,7 @@ class Job:
             "reply": "" if calls else text,
             "tokens_in": tokens_in,
             "tokens_out": tokens_out,
+            "call": call,
         }
 
     def run_waiting_tool(self, approved):

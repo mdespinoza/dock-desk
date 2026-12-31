@@ -39,6 +39,21 @@ def read_reply(reply):
     return text, problem, reply["usage"]["input_tokens"], reply["usage"]["output_tokens"]
 
 
+def read_usage(reply):
+    """OpenAI counts cached tokens inside input, and thinking inside output, so we split both off."""
+    usage = reply["usage"]
+    details = usage.get("input_tokens_details") or {}
+    cache_read, cache_write = details.get("cached_tokens"), details.get("cache_write_tokens")
+    thinking = (usage.get("output_tokens_details") or {}).get("reasoning_tokens")
+    return {
+        "input": usage["input_tokens"] - (cache_read or 0) - (cache_write or 0),
+        "cache_read": cache_read,
+        "cache_write": cache_write,
+        "thinking": thinking,
+        "output": usage["output_tokens"] - (thinking or 0),
+    }
+
+
 # ---------- Several steps ----------
 
 def start(message):

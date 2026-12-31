@@ -18,6 +18,7 @@ from pathlib import Path
 
 import practice
 import settings
+import stats
 import steps
 import task
 import tools
@@ -114,17 +115,22 @@ def sort_email(provider_id, key, model, email_name):
     """Sort one email. Returns the answer and how many tokens it used."""
     email_text = read_inbox()[email_name]
     if provider_id == "practice":
-        return {"answer": practice.answer(email_name), "tokens_in": 0, "tokens_out": 0}
+        return {"answer": practice.answer(email_name), "tokens_in": 0, "tokens_out": 0, "call": None}
 
     provider = PROVIDERS[provider_id]
     key = key or saved_key(provider.KEY_NAME)
     if not key:
         raise ValueError("Press Keys to add an API key first, or choose Practice mode.")
-    reply = send(*make_request(provider_id, key, model, email_text))
+    model = model or settings.MODELS[provider_id]
+    reply, call = stats.timed_call(send, provider, model, make_request(provider_id, key, model, email_text))
     text, problem, tokens_in, tokens_out = provider.read_reply(reply)
     if problem:
-        raise NeedsAPerson(f"No complete answer ({problem}). A person should read this one.")
-    return {"answer": task.check_answer(json.loads(text)), "tokens_in": tokens_in, "tokens_out": tokens_out}
+        raise NeedsAPerson(f"No complete answer ({problem}). A person should read this one.", call)
+    try:
+        answer = task.check_answer(json.loads(text))
+    except ValueError:
+        raise NeedsAPerson("The answer was not in the format we asked for. Try again.", call)
+    return {"answer": answer, "tokens_in": tokens_in, "tokens_out": tokens_out, "call": call}
 
 
 def start_job(provider_id, key, model, email_name):
@@ -249,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.reply_json(404, {"error": "Not found."})
         except Exception as error:  # Show every problem on the page instead of stopping the app.
-            self.reply_json(400, {"error": explain(error)})
+            self.reply_json(400, {"error": explain(error), "call": getattr(error, "call", None)})
 
     def from_this_computer(self):
         """Refuse requests that another website tries to send through your browser."""
