@@ -36,7 +36,7 @@ function pickCompany(provider) {
 }
 
 function setBusy(value) {
-  document.querySelectorAll("header button:not(#openUsage, .pip), .who select, .who input, #all, .actions button").forEach(b => b.disabled = value);
+  document.querySelectorAll("header button:not(#openUsage, .otter), .who select, .who input, #all, .actions button").forEach(b => b.disabled = value);
 }
 
 // ---------- The line at the bottom ----------
@@ -44,7 +44,7 @@ function setBusy(value) {
 function say(words, kind = "") {
   $("status").textContent = words;
   $("dot").className = kind;
-  pipFeels(kind);
+  ottoFeels(kind);
 }
 
 function count({ tokens_in = 0, tokens_out = 0 }) {
@@ -204,7 +204,7 @@ async function sortMail(mail) {
 // Sort one email, or all of them. "watch" hears about each email as it starts and ends, and can ask to stop.
 async function sortMany(chosen, watch = () => true) {
   begin(chosen.length > 1 ? "Sorting the inbox" : "Sorting one email");
-  pipDoes("sort");
+  ottoDoes("sort");
   let done = 0;
   let stopped = false, spent = 0;
   for (const mail of chosen) {
@@ -229,7 +229,7 @@ async function sortAll() {
   if (sorting) return $("sortDialog").showModal();  // It was hidden. Show it again.
   sorting = true;
   let stop = false, finished = 0, now = null;
-  const rider = makePip(), lane = wrap("lane", rider), top = make("div");
+  const rider = makeOtto(), lane = wrap("lane", rider), top = make("div");
   $("sortTop").replaceChildren(top, lane, meter(0, "big"), make("p"));
   rider.go(0, 0);
   rider.feel("busy");
@@ -341,7 +341,7 @@ async function solve(mail) {
       let approved = null;
       if (state === "approval") {
         say("Waiting for a person", "wait");
-        pipDoes(steps[0].tool);
+        ottoDoes(steps[0].tool);
         approved = await askPerson(steps[0]);
         say("Working", "busy");
       }
@@ -356,7 +356,7 @@ async function solve(mail) {
         record(step.call, company().id, "Solve step by step", mail.subject);
         for (const call of step.calls) note(mail, "ai", `${ai} asks for a tool`, { tool: call.tool, ...call.details });
         steps = step.calls.map(call => addStep(list, call));
-        if (steps.length) { say(plain(steps[0].tool), "busy"); pipDoes(steps[0].tool); }
+        if (steps.length) { say(plain(steps[0].tool), "busy"); ottoDoes(steps[0].tool); }
         if (step.reply) {
           note(mail, "ai", `${ai} is finished`, "No more tools. It writes the reply.");
           mail.view.append(draft(mail, step.reply));
@@ -542,7 +542,7 @@ async function compare(mail, companies) {
   const runs = mail.runs = companies.map(({ id, name }) => ({ id, name, done: false }));
   drawRuns(runs);
   $("race").replaceChildren();
-  const race = pipRace($("race"), runs.map(run => run.name));
+  const race = otterRace($("race"), runs.map(run => run.name));
   await Promise.all(runs.map(async (run, number) => {
     // No key is sent from the page. The program uses the saved one, and the model named in settings.py.
     try { Object.assign(run, await ask("/api/sort", { email: mail.name, provider: run.id })); }
@@ -572,7 +572,7 @@ function openCompare() {
 // ---------- Caching: five questions about one long handbook ----------
 
 let example = null, shown = null, asked = 0, story = 0, range = 5;  // "asked" is how many questions have been answered so far
-const walks = {};  // The two lines that Pip walks: with caching and without
+const walks = {};  // The two lines that Otto swims: with caching and without
 const rowsNow = () => shown.real ? shown.real.rows : shown.rows;
 const cached = row => (row?.tokens.cache_read || 0) + (row?.tokens.cache_write || 0) > 0;
 const addUp = (rows, kind) => rows.some(row => row[kind] === null) ? null : rows.reduce((sum, row) => sum + row[kind], 0);
@@ -582,13 +582,13 @@ async function openCaching() {
   if (!shown) {
     shown = example.companies.find(c => c.id === company().id) || example.companies[0];
     for (const [kind, id, title] of [["without", "runWithout", "Without caching"], ["with", "runWith", "With caching"]]) {
-      const walker = makePip(50), cost = make("strong"), shelf = wrap("ai", make("b"), make("small"), make("i"));
+      const walker = makeOtto(50), cost = make("strong"), shelf = wrap("ai", make("b"), make("small"), make("i"));
       walker.go(0, 0);
       walks[kind] = { walker, cost, shelf };
       $(id).append(wrap("runhead", make("span", title), cost), wrap("road", wrap("lane", walker), shelf));
     }
   }
-  $("cachingAbout").textContent = `An AI remembers nothing between calls, so our ${example.words.toLocaleString()}-word handbook has to go along with every question. With caching, the company keeps it ready, and Pip only has to carry the question.`;
+  $("cachingAbout").textContent = `An AI remembers nothing between calls, so our ${example.words.toLocaleString()}-word handbook has to go along with every question. With caching, the company keeps it ready, and Otto only has to carry the question.`;
   $("cachingDialog").showModal();
   if (shown.real?.busy) return drawCaching();
   asked = rowsNow().length;
@@ -647,7 +647,7 @@ function drawCaching() {
   $("cachingTable").replaceChildren(list, make("p", "The three middle columns count tokens read. Written tokens cost the same either way, and both prices include them."));
 }
 
-// The chart: the total after each question. Five questions follow Pip. Longer ones are an estimate.
+// The chart: the total after each question. Five questions follow Otto. Longer ones are an estimate.
 function drawChart(rows) {
   $("chartTitle").textContent = range > 5 ? "Total cost, estimated" : "Total cost so far";
   $("chartRange").replaceChildren(...[5, 20, 100].map(number => {
@@ -687,7 +687,7 @@ function drawChart(rows) {
   $("costChart").innerHTML = `<svg viewBox="0 0 460 262" role="img" aria-label="The total cost with and without caching after each question">${art}</svg>`;
 }
 
-// Pip carries the handbook, or only the question, to the AI and walks back.
+// Otto carries the handbook, or only the question, to the AI and swims back.
 async function tellOne() {
   const mine = story, rows = rowsNow(), row = rows[asked], light = row.tokens.cache_read > 0, both = Object.values(walks).map(run => run.walker);
   const gone = () => mine !== story;
@@ -889,11 +889,11 @@ function welcome() {
     fromWelcome = true;
     openKeys().catch(error => say(error.message, "bad"));
   };
-  const greeter = makePip(56);
+  const greeter = makeOtto(56);
   $("hello").append(greeter);
   greeter.go(0, 0);
   greeter.act("wave", 3000);
-  greeter.say("Hi, I'm Pip!", 5000);
+  greeter.say("Hi, I'm Otto!", 5000);
   $("welcome").onclose = () => sessionStorage.setItem("welcomed", "yes");
   $("welcome").showModal();
 }
